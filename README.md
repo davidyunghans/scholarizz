@@ -1,2 +1,19 @@
-# scholarizz
-Rick and Mortys mind blowers
+# Scholarizz
+
+An interactive homework tutoring website with visual guides, spoken explanations, voice questions, and follow-ups.
+
+## Run locally
+
+Requires Node.js 22 or newer.
+
+1. Copy `.env.example` to `.env`.
+2. Add an OpenAI or Anthropic API key. Both are optional for the built-in linear equation example.
+3. Run `npm start` and open http://localhost:3000.
+
+Provider requests run on the server. The tutor requests web search from the selected provider, which must have web search access enabled. API usage may incur charges. Model names can be changed in .env.
+
+Speech playback uses the browser Speech Synthesis API. Voice input requires browser support and microphone permission. Listening can be stopped or interrupted with Ask follow-up. Lesson history lasts for the current page session.
+
+## Deployment
+
+This is a local prototype. Before public deployment, add authentication, rate limiting, moderation and age-appropriate privacy protections, secure secret management, and production hosting with HTTPS. Provider search availability and model identifiers depend on your account.
