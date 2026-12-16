@@ -17,3 +17,7 @@ Speech playback uses the browser Speech Synthesis API. Voice input requires brow
 ## Deployment
 
 This is a local prototype. Before public deployment, add authentication, rate limiting, moderation and age-appropriate privacy protections, secure secret management, and production hosting with HTTPS. Provider search availability and model identifiers depend on your account.
+
+## Vercel
+
+Import the repository into Vercel and deploy with the default settings. The public directory serves the website and the api directory provides serverless endpoints. Add OPENAI_API_KEY and/or ANTHROPIC_API_KEY in the Vercel project environment variables, then redeploy. Simple arithmetic works without a key.
