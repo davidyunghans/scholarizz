@@ -1,5 +1,10 @@
 const $=id=>document.getElementById(id);
 let provider=localStorage.getItem('provider')||'gpt',history=[],current=null,index=0,playing=false,epoch=0,request=null,recognition;
+const holding=document.createElement('div');holding.hidden=true;holding.append($('boardTemplate').content.cloneNode(true));document.body.append(holding);
+const boardPane=holding.querySelector('.boardPane');let activeGuide=null;
+const welcome=$('messages').firstElementChild.cloneNode(true);
+function parkBoard(){if(activeGuide){activeGuide.textContent='✎ Open visual guide';activeGuide=null;}holding.append(boardPane);}
+function mountBoard(lesson,button){halt();parkBoard();current=lesson;index=0;button.after(boardPane);activeGuide=button;button.textContent='✎ Visual guide';draw();}
 const ns='http://www.w3.org/2000/svg';
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function svg(tag,attrs={},text){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!=null)e.textContent=text;return e;}
@@ -41,31 +46,43 @@ $('prev').onclick=()=>{halt();if(current){index=Math.max(0,index-1);draw();}};
 $('next').onclick=()=>{halt();if(current){index=Math.min(current.steps.length-1,index+1);draw();}};
 $('question').addEventListener('focus',halt);
 $('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('ask').requestSubmit();}});
+function writeAnswer(data){
+const box=addMessage('assistant',data.intro||data.title);
+box.append(el('div','answerTitle',data.title));
+const list=el('ol','answerSteps');
+for(const step of data.steps){const li=el('li');li.append(el('strong','',step.title+' — '),document.createTextNode(step.text||''));list.append(li);}box.append(list);
+if(data.answer)box.append(el('div','result','Answer: '+data.answer));
+if(Array.isArray(data.sources))for(const s of data.sources){try{const u=new URL(s.url);if(!['https:','http:'].includes(u.protocol))continue;const a=el('a','',s.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';const line=el('div');line.append(a);box.append(line);}catch{}}
+const guide=el('button','guideBtn','✎ Open visual guide');guide.type='button';guide.onclick=()=>{if(activeGuide===guide){halt();parkBoard();return;}mountBoard(data,guide);};box.append(guide);
+mountBoard(data,guide);
+if(localStorage.getItem('autoAudio')!=='off')play();
+return box;
+}
 async function ask(q){
 q=q.trim();if(!q)return;halt();request?.abort();const controller=new AbortController();request=controller;
-addMessage('user',q);$('question').value='';$('message').textContent='Tutor is preparing your drawing…';
+addMessage('user',q);$('question').value='';$('message').textContent='Tutor is writing your answer…';
 try{
 const r=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question:q,provider,history:history.slice(-6)})});
 let data;try{data=await r.json();}catch{throw Error('Tutor service is unavailable. Please try again.');}
 if(!r.ok)throw Error(data.error||'Tutor request failed.');
 if(!Array.isArray(data.steps)||!data.steps.length)throw Error('The tutor returned an incomplete lesson. Try again.');
 if(controller.signal.aborted)return;
-current=data;index=0;history.push({question:q,title:data.title,answer:data.answer,lesson:data});
-const box=addMessage('assistant',data.intro||data.title);
-const b=el('button','soft replybutton','▶ Watch the solution');b.onclick=()=>{current=data;index=0;play();};box.append(b);
-if(data.answer)box.append(el('p','','Result: '+data.answer));
-if(Array.isArray(data.sources))for(const s of data.sources){try{const u=new URL(s.url);if(!['https:','http:'].includes(u.protocol))continue;const a=el('a','',s.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';const line=el('div');line.append(a);box.append(line);}catch{}}
-$('message').textContent='';draw();if($('autoSpeak').checked)play();
+history.push({question:q,title:data.title,answer:data.answer,lesson:data});
+$('message').textContent='';writeAnswer(data);
 }catch(e){if(e.name!=='AbortError'){$('message').textContent=e.message;addMessage('assistant','I couldn’t prepare that lesson. Please try again.');}}
 finally{if(request===controller)request=null;}
 }
 $('ask').onsubmit=e=>{e.preventDefault();ask($('question').value);};
-for(const q of ['Solve 2x + 3 = 11','Explain the water cycle','How do I find the area of a triangle?']){const b=el('button','suggestion',q);b.onclick=()=>ask(q);$('suggestions').append(b);}
+function bindSuggestions(){for(const q of ['Solve 2x + 3 = 11','Explain the water cycle','How do I find the area of a triangle?']){const b=el('button','suggestion',q);b.onclick=()=>ask(q);$('suggestions').append(b);}}
+bindSuggestions();
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 $('mic').onclick=()=>{halt();if(!SpeechRecognition){$('message').textContent='Voice input is unavailable in this browser. Type your question instead.';return;}if(recognition){recognition.stop();return;}recognition=new SpeechRecognition();recognition.lang='en-US';recognition.onresult=e=>{$('question').value=e.results[0][0].transcript;};recognition.onend=()=>{recognition=null;$('mic').textContent='♩ Speak';};recognition.onerror=e=>{$('message').textContent='Microphone: '+e.error;};try{recognition.start();$('mic').textContent='■ Stop';}catch{recognition=null;}};
 function dialog(title){$('dialogBody').replaceChildren(el('h3','',title));$('dialog').showModal();}
 $('close').onclick=()=>$('dialog').close();
-$('settings').onclick=async()=>{dialog('Tutor settings');const body=$('dialogBody');body.append(el('p','','Choose your AI provider.'));const select=el('select');for(const [v,t] of [['gpt','OpenAI GPT'],['claude','Anthropic Claude']]){const o=el('option','',t);o.value=v;select.append(o);}select.value=provider;select.onchange=()=>{provider=select.value;localStorage.setItem('provider',provider);};body.append(select);try{const s=await(await fetch('/api/status')).json();body.append(el('p','','OpenAI: '+(s.gpt?'configured':'key needed')+' · Claude: '+(s.claude?'configured':'key needed')));}catch{}};
-$('historyBtn').onclick=()=>{dialog('Lesson history');if(!history.length)$('dialogBody').append(el('p','','Your lessons will appear here during this session.'));history.forEach(h=>{const b=el('button','soft historyitem',h.title);b.onclick=()=>{halt();current=h.lesson;index=0;draw();$('dialog').close();};$('dialogBody').append(b);});};
-$('studio').onclick=()=>{$('question').focus();};
-draw();$('prev').disabled=$('next').disabled=true;
+async function settings(){dialog('Tutor settings');const body=$('dialogBody');body.append(el('p','','Choose your AI provider.'));const select=el('select');for(const [v,t] of [['gpt','OpenAI GPT'],['claude','Anthropic Claude']]){const o=el('option','',t);o.value=v;select.append(o);}select.value=provider;select.onchange=()=>{provider=select.value;localStorage.setItem('provider',provider);updateTag();};body.append(select);try{const s=await(await fetch('/api/status')).json();body.append(el('p','','OpenAI: '+(s.gpt?'configured':'key needed')+' · Claude: '+(s.claude?'configured':'key needed')));}catch{}}
+function updateTag(){$('modeltag').textContent=provider==='claude'?'Claude Tutor':'GPT Tutor';}
+$('settings').onclick=settings;$('mobileSettings').onclick=settings;updateTag();
+$('historyBtn').onclick=()=>{dialog('Lesson history');if(!history.length)$('dialogBody').append(el('p','','Your lessons will appear here during this session.'));history.forEach(h=>{const b=el('button','soft historyitem',h.title);b.onclick=()=>{halt();addMessage('user',h.question);writeAnswer(h.lesson);$('dialog').close();};$('dialogBody').append(b);});};
+$('studio').onclick=()=>{halt();request?.abort();parkBoard();current=null;index=0;$('messages').replaceChildren(welcome.cloneNode(true));bindSuggestions();$('question').value='';$('message').textContent='';$('question').focus();};
+$('autoSpeak').checked=localStorage.getItem('autoAudio')!=='off';$('autoSpeak').onchange=()=>{localStorage.setItem('autoAudio',$('autoSpeak').checked?'on':'off');if(!$('autoSpeak').checked)halt();};draw();$('prev').disabled=$('next').disabled=true;
+
