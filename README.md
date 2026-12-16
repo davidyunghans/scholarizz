@@ -21,3 +21,7 @@ This is a local prototype. Before public deployment, add authentication, rate li
 ## Vercel
 
 Import the repository into Vercel and deploy with the default settings. The public directory serves the website and the api directory provides serverless endpoints. Add OPENAI_API_KEY and/or ANTHROPIC_API_KEY in the Vercel project environment variables, then redeploy. Simple arithmetic works without a key.
+
+## Narrated lesson videos
+
+Open a visual guide beneath a tutor answer and select **Make narrated video**. Scholarizz generates speech using the server's OpenAI API key and records an animated whiteboard lesson in the browser. Rendering runs in real time. The resulting video can be played or downloaded. Video export requires a browser supporting MediaRecorder and canvas capture, such as Chrome. Narration requests incur API usage charges.
