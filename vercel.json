@@ -1,1 +1,1 @@
-{"outputDirectory":"public","functions":{"api/tutor.js":{"maxDuration":60}}}
+{"outputDirectory":"public","functions":{"api/tutor.js":{"maxDuration":60},"api/narration.js":{"maxDuration":60}}}
