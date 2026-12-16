@@ -10,15 +10,15 @@ function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className
 function svg(tag,attrs={},text){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!=null)e.textContent=text;return e;}
 function wrap(text,max=33){const lines=[];let line='';for(const word of String(text).split(/\s+/)){if(line&&(line+' '+word).length>max){lines.push(line);line=word;}else line+=(line?' ':'')+word;}if(line)lines.push(line);return lines.slice(0,7);}
 function draw(){
-const board=$('canvas');board.replaceChildren();
+const board=$('canvas');board.replaceChildren(svg('rect',{x:0,y:0,width:600,height:420,fill:'#0d1110'}));
 if(!current){board.append(svg('text',{x:300,y:207,'text-anchor':'middle',fill:'#88829f','font-size':18},'Your tutor’s drawings appear here'));$('boardCount').textContent='Ready';return;}
 const step=current.steps[index]||{}, drawing=step.drawing||{}, label=drawing.label||current.visual?.labels?.[index]||step.title||current.title;
 const group=svg('g',{class:'drawin'});board.append(group);
-group.append(svg('text',{x:30,y:35,fill:'#7868b5','font-size':13,'font-weight':700,'letter-spacing':2},'STEP '+(index+1)));
-group.append(svg('text',{x:30,y:68,fill:'#30264d','font-size':22,'font-weight':700},String(step.title||'Solution').slice(0,45)));
+group.append(svg('text',{x:30,y:35,fill:'#a9c66c','font-size':13,'font-weight':700,'letter-spacing':2},'STEP '+(index+1)));
+group.append(svg('text',{x:30,y:68,fill:'#f0f1df','font-size':22,'font-weight':700},String(step.title||'Solution').slice(0,45)));
 const shapes=Array.isArray(drawing.shapes)?drawing.shapes.slice(0,12):[];
 if(shapes.length){
-for(const s of shapes){const clamp=(v,max)=>Math.max(0,Math.min(max,Number(v)||0));const x=clamp(s.x,550)+20,y=clamp(s.y,300)+85,w=clamp(s.width,560-x),h=clamp(s.height,395-y);const color=['#6651d4','#21876a','#d78b32','#c45274','#37314d'].includes(s.color)?s.color:'#6651d4';
+for(const s of shapes){const clamp=(v,max)=>Math.max(0,Math.min(max,Number(v)||0));const x=clamp(s.x,550)+20,y=clamp(s.y,300)+85,w=clamp(s.width,560-x),h=clamp(s.height,395-y);const palette={'#6651d4':'#d5ed79','#21876a':'#67d6b1','#d78b32':'#ffc46b','#c45274':'#ff92ae','#37314d':'#e1e5d7'};const color=palette[s.color]||'#d5ed79';
 if(s.type==='rect')group.append(svg('rect',{x,y,width:w,height:h,rx:5,fill:color+'20',stroke:color,'stroke-width':3}));
 if(s.type==='circle')group.append(svg('circle',{cx:x,cy:y,r:Math.min(clamp(s.radius,70),x-5,595-x,y-80,410-y),fill:color+'20',stroke:color,'stroke-width':3}));
 if(s.type==='line')group.append(svg('line',{x1:x,y1:y,x2:clamp(s.x2,560)+20,y2:clamp(s.y2,310)+85,stroke:color,'stroke-width':3,'stroke-linecap':'round'}));
@@ -26,16 +26,16 @@ if(s.type==='text')group.append(svg('text',{x,y,fill:color,'font-size':18,'font-
 }
 }else{
 const lines=wrap(label,32);const start=185-(lines.length-1)*14;
-lines.forEach((line,i)=>group.append(svg('text',{x:300,y:start+i*32,'text-anchor':'middle',fill:'#5940bd','font-size':27,'font-weight':650},line)));
-group.append(svg('path',{d:'M 90 235 Q 300 249 510 235',fill:'none',stroke:'#b6a6f1','stroke-width':3,'stroke-linecap':'round'}));
-const note=wrap(step.text||'',48);note.forEach((line,i)=>group.append(svg('text',{x:300,y:285+i*22,'text-anchor':'middle',fill:'#554e6b','font-size':16},line)));
+lines.forEach((line,i)=>group.append(svg('text',{x:300,y:start+i*32,'text-anchor':'middle',fill:'#d5ed79','font-size':27,'font-weight':650},line)));
+group.append(svg('path',{d:'M 90 235 Q 300 249 510 235',fill:'none',stroke:'#9bbd5d','stroke-width':3,'stroke-linecap':'round'}));
+const note=wrap(step.text||'',48);note.forEach((line,i)=>group.append(svg('text',{x:300,y:285+i*22,'text-anchor':'middle',fill:'#c8cbbd','font-size':16},line)));
 }
 $('boardCount').textContent=(index+1)+' / '+current.steps.length;
 $('boardNote').textContent=step.text||'';
 $('prev').disabled=index===0;$('next').disabled=index>=current.steps.length-1;
 }
 function addMessage(role,text){$('messages').querySelector('.welcome')?.remove();const box=el('div','bubble '+role);if(role==='assistant')box.append(el('div','speaker','✦  SCHOLARIZZ TUTOR'));box.append(el('div','',text));$('messages').append(box);$('messages').scrollTop=$('messages').scrollHeight;return box;}
-function halt(){epoch++;playing=false;window.speechSynthesis?.cancel();$('play').textContent='▶ Play lesson';}
+function halt(){epoch++;cancelVideo();playing=false;window.speechSynthesis?.cancel();$('play').textContent='▶ Play lesson';}
 function speak(text,done){if(!('speechSynthesis'in window)){done?.();return;}const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.95;u.onend=()=>done?.();u.onerror=()=>done?.();window.speechSynthesis.speak(u);}
 function play(){if(!current)return;halt();playing=true;const token=epoch;$('play').textContent='Ⅱ Pause';
 function advance(){if(!playing||token!==epoch)return;draw();const s=current.steps[index];const next=()=>{if(!playing||token!==epoch)return;if(index<current.steps.length-1){index++;advance();}else{playing=false;$('play').textContent='▶ Replay';}};speak(s.title+'. '+s.text,next);}
@@ -86,3 +86,78 @@ $('historyBtn').onclick=()=>{dialog('Lesson history');if(!history.length)$('dial
 $('studio').onclick=()=>{halt();request?.abort();parkBoard();current=null;index=0;$('messages').replaceChildren(welcome.cloneNode(true));bindSuggestions();$('question').value='';$('message').textContent='';$('question').focus();};
 $('autoSpeak').checked=localStorage.getItem('autoAudio')!=='off';$('autoSpeak').onchange=()=>{localStorage.setItem('autoAudio',$('autoSpeak').checked?'on':'off');if(!$('autoSpeak').checked)halt();};draw();$('prev').disabled=$('next').disabled=true;
 
+
+// Render the board into a narrated, downloadable lesson video.
+let videoJob=null,videoUrl=null;
+function cancelVideo(){if(videoJob){videoJob.abort();videoJob=null;}}
+function svgImage(){
+const xml=new XMLSerializer().serializeToString($('canvas'));
+return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(Error('Could not render the board.'));image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(xml);});
+}
+$('cancelVideo').onclick=cancelVideo;
+$('makeVideo').onclick=async()=>{
+if(!current||videoJob)return;
+if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){$('videoStatus').textContent='Video export is unavailable in this browser. Try Chrome.';return;}
+halt();const lesson=current,controller=new AbortController();videoJob=controller;
+const signal=controller.signal;const originalIndex=index;
+$('makeVideo').disabled=true;$('cancelVideo').hidden=false;
+$('videoStatus').textContent='Preparing narrated audio…';
+let context,stream,recorder,source,frame,output;
+try{
+context=new AudioContext();await context.resume();
+const destination=context.createMediaStreamDestination();
+const audio=[];
+for(const step of lesson.steps){
+const r=await fetch('/api/narration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:step.title+'. '+step.text}),signal});
+if(!r.ok){let msg;try{msg=(await r.json()).error;}catch{}throw Error(msg||'Narration service unavailable.');}
+audio.push(await context.decodeAudioData(await r.arrayBuffer()));
+}
+if(signal.aborted)throw Error('Cancelled');
+const images=[];
+for(let i=0;i<lesson.steps.length;i++){index=i;draw();images.push(await svgImage());}
+const canvas=document.createElement('canvas');canvas.width=960;canvas.height=760;const ctx=canvas.getContext('2d');
+stream=canvas.captureStream(30);for(const track of destination.stream.getAudioTracks())stream.addTrack(track);
+const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+if(!mime)throw Error('This browser cannot record lesson videos.');
+recorder=new MediaRecorder(stream,{mimeType:mime});const chunks=[];
+recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+const finished=new Promise(resolve=>{recorder.onstop=()=>resolve(new Blob(chunks,{type:mime.split(';')[0]}));});
+const duration=audio.reduce((sum,a)=>sum+a.duration+.35,0);
+const starts=[];let elapsed=0;for(const a of audio){starts.push(elapsed);elapsed+=a.duration+.35;}
+function paint(){
+const t=Math.min(duration,Math.max(0,context.currentTime-startTime));
+let scene=starts.length-1;while(scene>0&&t<starts[scene])scene--;
+const local=t-starts[scene],progress=Math.min(1,local/Math.min(2.5,audio[scene].duration*.65));
+ctx.fillStyle='#0d1110';ctx.fillRect(0,0,960,760);
+ctx.save();ctx.beginPath();ctx.rect(0,0,960*progress,672);ctx.clip();ctx.drawImage(images[scene],0,0,960,672);ctx.restore();
+if(progress<1){ctx.fillStyle='#d5ed79';ctx.beginPath();ctx.arc(Math.max(8,960*progress-8),110+progress*410,7,0,Math.PI*2);ctx.fill();}
+ctx.fillStyle='#191f19';ctx.fillRect(0,672,960,88);ctx.fillStyle='#e5ebd6';ctx.font='20px sans-serif';
+const caption=lesson.steps[scene].title;ctx.fillText('Scholarizz  •  '+caption.slice(0,65),24,705);
+ctx.fillStyle='#d5ed79';ctx.fillRect(0,748,960*(t/duration),12);
+frame=requestAnimationFrame(paint);
+}
+source=context.createBufferSource();
+const combined=context.createBuffer(1,Math.ceil(duration*context.sampleRate),context.sampleRate);
+for(let i=0;i<audio.length;i++){const a=audio[i],channel=a.getChannelData(0);const offset=Math.floor(starts[i]*context.sampleRate);combined.copyToChannel(channel,0,offset);}
+source.buffer=combined;source.connect(destination);
+const startTime=context.currentTime;
+paint();recorder.start();source.start();
+$('videoStatus').textContent='Rendering narrated video in real time…';
+await new Promise((resolve,reject)=>{source.onended=resolve;signal.addEventListener('abort',()=>reject(Error('Cancelled')),{once:true});});
+cancelAnimationFrame(frame);recorder.stop();output=await finished;
+if(signal.aborted)throw Error('Cancelled');
+if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(output);
+const video=$('lessonVideo');video.src=videoUrl;video.hidden=false;
+const link=$('downloadVideo');link.href=videoUrl;link.download='scholarizz-lesson.'+(mime.includes('mp4')?'mp4':'webm');link.hidden=false;
+$('videoStatus').textContent='Narrated lesson video is ready.';
+}catch(e){$('videoStatus').textContent=signal.aborted?'Video generation cancelled.':e.message;}
+finally{
+if(frame)cancelAnimationFrame(frame);
+try{source?.stop();}catch{}
+if(recorder?.state==='recording')recorder.stop();
+stream?.getTracks().forEach(t=>t.stop());if(context&&context.state!=='closed')await context.close();
+if(current===lesson){index=originalIndex;draw();}
+if(videoJob===controller)videoJob=null;
+$('makeVideo').disabled=false;$('cancelVideo').hidden=true;
+}
+};
