@@ -48,6 +48,7 @@ $('question').addEventListener('focus',halt);
 $('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('ask').requestSubmit();}});
 function writeAnswer(data){
 const box=addMessage('assistant',data.intro||data.title);
+if(data.fallback)box.append(el('div','providerNotice','Answered by '+(data.providerUsed==='claude'?'Claude':'GPT')+' using automatic fallback.'));
 box.append(el('div','answerTitle',data.title));
 const list=el('ol','answerSteps');
 for(const step of data.steps){const li=el('li');li.append(el('strong','',step.title+' — '),document.createTextNode(step.text||''));list.append(li);}box.append(list);
@@ -62,7 +63,7 @@ async function ask(q){
 q=q.trim();if(!q)return;halt();request?.abort();const controller=new AbortController();request=controller;
 addMessage('user',q);$('question').value='';$('message').textContent='Tutor is writing your answer…';
 try{
-const r=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question:q,provider,history:history.slice(-6)})});
+const r=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question:q,provider,history:history.slice(-6).map(h=>({question:h.question,title:h.title,answer:h.answer}))})});
 let data;try{data=await r.json();}catch{throw Error('Tutor service is unavailable. Please try again.');}
 if(!r.ok){const error=Error(data.error||'Tutor request failed.');error.status=r.status;throw error;}
 if(!Array.isArray(data.steps)||!data.steps.length)throw Error('The tutor returned an incomplete lesson. Try again.');
@@ -85,7 +86,7 @@ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition
 $('mic').onclick=()=>{halt();if(!SpeechRecognition){$('message').textContent='Voice input is unavailable in this browser. Type your question instead.';return;}if(recognition){recognition.stop();return;}recognition=new SpeechRecognition();recognition.lang='en-US';recognition.onresult=e=>{$('question').value=e.results[0][0].transcript;};recognition.onend=()=>{recognition=null;$('mic').textContent='♩ Speak';};recognition.onerror=e=>{$('message').textContent='Microphone: '+e.error;};try{recognition.start();$('mic').textContent='■ Stop';}catch{recognition=null;}};
 function dialog(title){$('dialogBody').replaceChildren(el('h3','',title));$('dialog').showModal();}
 $('close').onclick=()=>$('dialog').close();
-async function settings(){dialog('Tutor settings');const body=$('dialogBody');body.append(el('p','','Choose your AI provider.'));const select=el('select');for(const [v,t] of [['gpt','OpenAI GPT'],['claude','Anthropic Claude']]){const o=el('option','',t);o.value=v;select.append(o);}select.value=provider;select.onchange=()=>{provider=select.value;localStorage.setItem('provider',provider);updateTag();};body.append(select);try{const s=await(await fetch('/api/status')).json();body.append(el('p','','OpenAI: '+(s.gpt?'configured':'key needed')+' · Claude: '+(s.claude?'configured':'key needed')));}catch{}}
+async function settings(){dialog('Tutor settings');const body=$('dialogBody');body.append(el('p','','Choose your preferred AI provider. Scholarizz automatically tries the other configured provider if the preferred one fails.'));const select=el('select');for(const [v,t] of [['gpt','OpenAI GPT'],['claude','Anthropic Claude']]){const o=el('option','',t);o.value=v;select.append(o);}select.value=provider;select.onchange=()=>{provider=select.value;localStorage.setItem('provider',provider);updateTag();};body.append(select);try{const s=await(await fetch('/api/status')).json();body.append(el('p','','OpenAI: '+(s.gpt?'configured':'key needed')+' · Claude: '+(s.claude?'configured':'key needed')));}catch{}}
 function updateTag(){$('modeltag').textContent=provider==='claude'?'Claude Tutor':'GPT Tutor';}
 $('settings').onclick=settings;$('mobileSettings').onclick=settings;updateTag();
 $('historyBtn').onclick=()=>{dialog('Lesson history');if(!history.length)$('dialogBody').append(el('p','','Your lessons will appear here during this session.'));history.forEach(h=>{const b=el('button','soft historyitem',h.title);b.onclick=()=>{halt();addMessage('user',h.question);writeAnswer(h.lesson);$('dialog').close();};$('dialogBody').append(b);});};
