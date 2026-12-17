@@ -78,3 +78,5 @@ textarea::placeholder{color:#a09f95}
   -webkit-text-fill-color:#a5a59b;
   opacity:1;
 }
+
+.billingLink{display:inline-block;margin-top:8px;color:#d5ed79;text-decoration:underline;text-underline-offset:3px}
