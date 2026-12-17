@@ -88,3 +88,10 @@ textarea::placeholder{color:#a09f95}
 .fileChip button{border:0;background:transparent;color:inherit;font-size:18px;padding:0 3px}
 form.dragging{box-shadow:0 0 0 2px #d5ed79}
 .fileChip select{max-width:130px;background:#252a1e;color:#e0e7cc;border:0;border-radius:8px;padding:4px;font-size:12px}
+
+.researchPanel{margin:14px 0;padding:10px 14px;background:#171b13;border-radius:16px;color:#d7dfc7}
+.researchPanel summary{cursor:pointer;font-weight:650}
+.researchTopic{padding:9px 0}
+.researchTopic small{display:block;color:#a8b49a}
+.researchTopic a{display:block;color:#d5ed79;font-size:14px;overflow-wrap:anywhere}
+.researchTopic p{margin:5px 0;font-size:14px}
