@@ -95,3 +95,11 @@ form.dragging{box-shadow:0 0 0 2px #d5ed79}
 .researchTopic small{display:block;color:#a8b49a}
 .researchTopic a{display:block;color:#d5ed79;font-size:14px;overflow-wrap:anywhere}
 .researchTopic p{margin:5px 0;font-size:14px}
+#queueDialog{width:min(560px,calc(100% - 28px));max-width:560px;max-height:85dvh;overflow:auto;background:#171914}
+#queueDialog p,#queueDialog small{color:#b6bba9}
+.queueActions,.queueResults{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.queueJob{background:#22251d;border-radius:16px;padding:14px;margin-top:12px}
+.queueJob small{display:block;margin:5px 0}
+.queueJob progress{width:100%;accent-color:#d5ed79;margin:5px 0}
+.queueResults{margin-top:8px;flex-direction:column;align-items:flex-start}
+#queueStatus{font-size:13px;color:#c8d7a2;margin-top:8px}
