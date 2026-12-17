@@ -87,3 +87,4 @@ textarea::placeholder{color:#a09f95}
 .fileChip{display:inline-flex;align-items:center;gap:7px;background:#303527;color:#e0e7cc;border-radius:12px;padding:5px 9px;font-size:13px;overflow-wrap:anywhere}
 .fileChip button{border:0;background:transparent;color:inherit;font-size:18px;padding:0 3px}
 form.dragging{box-shadow:0 0 0 2px #d5ed79}
+.fileChip select{max-width:130px;background:#252a1e;color:#e0e7cc;border:0;border-radius:8px;padding:4px;font-size:12px}
