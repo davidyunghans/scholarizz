@@ -37,3 +37,9 @@ Comparison may use three model requests per question plus web search charges. Se
 Attach PDF, PPTX, DOCX, TXT, or Markdown files using **Files** or drag them into the composer. Up to three files, 50 MB each and 100 MB total, can be attached. Large files are split into selectable text sections in the browser. Office slide text and speaker notes are extracted locally. PDF documents are sent to the configured AI providers for analysis. Uploaded content is shared with the selected comparison providers when you submit. Remove a file with its × button.
 
 Ask for a study guide, a specific slide explanation, worked problems, or practice questions. Text extraction supports up to 5 million characters per file. Select a section on the file chip to study it. Large PDFs use the PDF.js reader loaded from jsDelivr and retain text only. Scanned PDFs need OCR first. Scanned PDFs and diagrams depend on provider document support. Office images and charts are not extracted. Learning links include retrieved citations and clearly labeled YouTube and Khan Academy searches.
+
+## Research worker
+
+The tutor drafts a lesson, identifies up to eight general learning topics, and runs a separate web-search worker for each topic in parallel. Each worker uses a configured provider's search tool and can try the other provider if search fails. Retrieved citation URLs are checked against the provider's search metadata. The synthesis pass uses supported teaching-point summaries and reports topics with missing evidence in the expandable **Research by topic** panel.
+
+Search summaries are model-generated and citation matching does not independently prove a claim. Search and synthesis can fail or return incomplete coverage. Long documents use the selected file section. The worker receives topic labels rather than the full uploaded files. Multiple search requests and synthesis may incur additional provider charges.
