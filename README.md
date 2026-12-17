@@ -31,3 +31,9 @@ Open a visual guide beneath a tutor answer and select **Make narrated video**. S
 When both provider keys are configured, Scholarizz requests independent GPT and Claude drafts with web search, then asks the preferred provider to synthesize them. Search prompts prioritize relevant public educational pages, including Khan Academy and publicly accessible Chegg material. Links shown come from provider search citations. If a provider fails, the available draft is used. If synthesis fails, the preferred available draft is shown with a notice. Simple math can be calculated locally when providers are unavailable.
 
 Comparison may use three model requests per question plus web search charges. Search coverage depends on provider access and public page availability.
+
+## Course material uploads
+
+Attach PDF, PPTX, DOCX, TXT, or Markdown files using **Files** or drag them into the composer. Up to three files totaling 2.5 MB can be attached. Office slide text and speaker notes are extracted locally. PDF documents are sent to the configured AI providers for analysis. Uploaded content is shared with the selected comparison providers when you submit. Remove a file with its × button.
+
+Ask for a study guide, a specific slide explanation, worked problems, or practice questions. Long text files are limited to their first 60,000 characters. Scanned PDFs and diagrams depend on provider document support. Office images and charts are not extracted. Learning links include retrieved citations and clearly labeled YouTube and Khan Academy searches.
