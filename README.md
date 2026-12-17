@@ -43,3 +43,9 @@ Ask for a study guide, a specific slide explanation, worked problems, or practic
 The tutor drafts a lesson, identifies up to eight general learning topics, and runs a separate web-search worker for each topic in parallel. Each worker uses a configured provider's search tool and can try the other provider if search fails. Retrieved citation URLs are checked against the provider's search metadata. The synthesis pass uses supported teaching-point summaries and reports topics with missing evidence in the expandable **Research by topic** panel.
 
 Search summaries are model-generated and citation matching does not independently prove a claim. Search and synthesis can fail or return incomplete coverage. Long documents use the selected file section. The worker receives topic labels rather than the full uploaded files. Multiple search requests and synthesis may incur additional provider charges.
+
+## Private study queue
+
+Use **Queue** to enqueue lectures up to 200 MB each. The browser extracts text, splits it into approximately 12,000-character sections, and processes sections sequentially. Pause, resume, remove, or browse completed guides. IndexedDB stores the original file until extraction and then stores section text and generated guides locally. Processing resumes when Scholarizz is reopened in the same browser. Keep the tab open for processing; this is not a server-side background worker. Browser storage quotas apply. PDF text extraction uses PDF.js from jsDelivr. Scanned PDFs require OCR first, and Office images are not extracted.
+
+Each section sends its text to configured AI providers and runs research requests, which can incur API charges. Removing a queue item removes its local stored data. Browser data clearing also removes the queue.
