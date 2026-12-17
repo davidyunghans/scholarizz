@@ -81,7 +81,7 @@ if(loadingFiles)return;q=q.trim();if(!q&&!attachments.length)return;if(!q)q='Bre
 halt();request?.abort();const controller=new AbortController();request=controller;
 addMessage('user',q+(attachments.length?'\n▤ '+attachments.map(a=>a.name).join(', '):''));$('question').value='';$('message').textContent='Tutor is researching and building your lesson…';
 try{
-const r=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question:q,provider,files:attachments.map(a=>({name:a.name,pdf:a.pdf,text:a.sections?(a.sections[a.section]||'')+(a.sections.length>1?'\n[Section '+(a.section+1)+' of '+a.sections.length+']':''):undefined})),history:history.slice(-6).map(h=>({question:h.question,title:h.title,answer:h.answer,steps:h.lesson?.steps?.map(s=>({title:s.title,text:String(s.text||'').slice(0,500)})).slice(0,8)}))})});
+const r=await authorizedFetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question:q,provider,files:attachments.map(a=>({name:a.name,pdf:a.pdf,text:a.sections?(a.sections[a.section]||'')+(a.sections.length>1?'\n[Section '+(a.section+1)+' of '+a.sections.length+']':''):undefined})),history:history.slice(-6).map(h=>({question:h.question,title:h.title,answer:h.answer,steps:h.lesson?.steps?.map(s=>({title:s.title,text:String(s.text||'').slice(0,500)})).slice(0,8)}))})});
 let data;try{data=await r.json();}catch{throw Error('Tutor service is unavailable. Please try again.');}
 if(!r.ok){const error=Error(data.error||'Tutor request failed.');error.status=r.status;throw error;}
 if(!Array.isArray(data.steps)||!data.steps.length)throw Error('The tutor returned an incomplete lesson. Try again.');
@@ -133,7 +133,7 @@ context=new AudioContext();await context.resume();
 const destination=context.createMediaStreamDestination();
 const audio=[];
 for(const step of lesson.steps){
-const r=await fetch('/api/narration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:step.title+'. '+step.text}),signal});
+const r=await authorizedFetch('/api/narration',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:step.title+'. '+step.text}),signal});
 if(!r.ok){let msg;try{msg=(await r.json()).error;}catch{}throw Error(msg||'Narration service unavailable.');}
 audio.push(await context.decodeAudioData(await r.arrayBuffer()));
 }
@@ -195,3 +195,8 @@ chatSurface.addEventListener('pointermove',e=>{point=[e.clientX,e.clientY];if(pe
 }
 $('question').addEventListener('input',()=>{const q=$('question');q.style.height='auto';q.style.height=Math.min(160,q.scrollHeight)+'px';});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open)halt();});
+
+try{
+const saved=sessionStorage.getItem('sz_open_lesson');
+if(saved){sessionStorage.removeItem('sz_open_lesson');const lesson=JSON.parse(saved);if(Array.isArray(lesson.steps)&&lesson.steps.length)writeAnswer(lesson);}
+}catch{}

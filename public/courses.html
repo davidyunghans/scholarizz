@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scholarizz · Course library</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="library"><header><a class="brand" href="/"><span class="logo">✦</span> Scholarizz</a><a href="/">Back to tutor</a></header>
+<h1>Course library</h1><p>Upload a lecture and return to its study guide from any signed-in device.</p>
+<section id="login"><form id="loginForm"><label for="email">Email address</label><input id="email" type="email" required placeholder="you@example.com"><button class="primary">Send sign-in link</button></form></section>
+<section id="workspace" hidden><div class="libraryActions"><button id="refresh" class="soft">Refresh</button><button id="signout" class="soft">Sign out</button></div>
+<form id="courseForm"><label for="courseFile">Add course material</label><input id="courseFile" type="file" accept=".pdf,.pptx,.docx,.txt,.md" required><p>Up to 200 MB. Processing continues on the server once queued. AI research may incur charges.</p><button class="primary">Upload and queue</button></form>
+<div id="courseList"></div><section id="courseDetail"></section></section><div id="libraryStatus" role="status"></div>
+</main><script src="/session.js"></script><script src="/courses.js"></script></body></html>

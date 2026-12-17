@@ -49,3 +49,7 @@ Search summaries are model-generated and citation matching does not independentl
 Use **Queue** to enqueue lectures up to 200 MB each. The browser extracts text, splits it into approximately 12,000-character sections, and processes sections sequentially. Pause, resume, remove, or browse completed guides. IndexedDB stores the original file until extraction and then stores section text and generated guides locally. Processing resumes when Scholarizz is reopened in the same browser. Keep the tab open for processing; this is not a server-side background worker. Browser storage quotas apply. PDF text extraction uses PDF.js from jsDelivr. Scanned PDFs require OCR first, and Office images are not extracted.
 
 Each section sends its text to configured AI providers and runs research requests, which can incur API charges. Removing a queue item removes its local stored data. Browser data clearing also removes the queue.
+
+## Modular course platform
+
+The server-side course library is available at `/courses.html` after configuring Supabase and a worker scheduler. Follow [setup](docs/setup.md) and the [15-part engineering guide](docs/README.md). Run `npm test` for local unit tests. The existing browser queue remains available as a fallback. The server platform is not active until its migration, secrets and scheduler are configured.

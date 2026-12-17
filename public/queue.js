@@ -65,7 +65,7 @@ for(;job.next<job.sections.length;){
 const latest=(await queueStore('getAll')).find(j=>j.id===job.id);
 if(!latest||latest.state==='paused')break;
 queueAbort=new AbortController();
-const r=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:queueAbort.signal,body:JSON.stringify({question:'Create a clear study guide for '+job.name+', section '+(job.next+1)+' of '+job.sections.length+'. Explain concepts, worked examples, and practice questions.',files:[{name:job.name+'.txt',text:job.sections[job.next]}]})});
+const r=await authorizedFetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:queueAbort.signal,body:JSON.stringify({question:'Create a clear study guide for '+job.name+', section '+(job.next+1)+' of '+job.sections.length+'. Explain concepts, worked examples, and practice questions.',files:[{name:job.name+'.txt',text:job.sections[job.next]}]})});
 const lesson=await r.json();if(!r.ok)throw Error(lesson.error||'Tutor request failed.');
 // Recheck state before saving to respect a pause or removal during the request.
 const after=(await queueStore('getAll')).find(j=>j.id===job.id);if(!after||after.state==='paused')break;

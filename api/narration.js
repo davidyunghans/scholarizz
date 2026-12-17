@@ -1,4 +1,9 @@
+import {gateTutor,securityError} from '../lib/course/security.js';
 export default async function narration(req,res){
+try{if(req.method==='POST')await gateTutor(req);}catch(e){return securityError(res,e);}
+return generateNarration(req,res);
+}
+async function generateNarration(req,res){
 if(req.method!=='POST'){res.status(405).json({error:'POST required'});return;}
 if(!process.env.OPENAI_API_KEY){res.status(503).json({error:'OpenAI audio is not configured.'});return;}
 try{

@@ -1,1 +1,12 @@
-{"name":"scholarizz-tutor","version":"1.0.0","type":"module","scripts":{"start":"node server.js"}}
+{
+  "name": "scholarizz-tutor",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "pdfjs-dist": "4.10.38"
+  }
+}
