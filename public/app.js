@@ -59,6 +59,17 @@ const list=el('ol','answerSteps');
 for(const step of data.steps){const li=el('li');li.append(el('strong','',step.title+' — '),document.createTextNode(step.text||''));list.append(li);}box.append(list);
 if(data.answer)box.append(el('div','result','Answer: '+data.answer));
 if(Array.isArray(data.sources))for(const s of data.sources){try{const u=new URL(s.url);if(!['https:','http:'].includes(u.protocol))continue;const a=el('a','',s.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';const line=el('div');line.append(a);box.append(line);}catch{}}
+if(data.comparison?.research?.length){
+const panel=el('details','researchPanel');panel.append(el('summary','','Research by topic'));
+for(const r of data.comparison.research){
+const row=el('div','researchTopic');row.append(el('strong','',r.topic));
+row.append(el('small','',r.status==='supported'?'Teaching points with source links':r.status==='links-only'?'Links found · summary unverified':'No verified links found'));
+for(const f of r.findings||[]){try{const u=new URL(f.url);if(u.protocol!=='https:')continue;row.append(el('p','',f.summary));const a=el('a','',f.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';row.append(a);}catch{}}
+if(!r.findings?.length)for(const l of r.links||[]){try{const u=new URL(l.url);if(u.protocol!=='https:')continue;const a=el('a','',l.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';row.append(a);}catch{}}
+panel.append(row);
+}
+box.append(panel);
+}
 if(data.comparison?.studyLinks?.length){const resources=el('div','resources');resources.append(el('strong','','Keep learning'));for(const r of data.comparison.studyLinks){const a=el('a','',r.title+' ↗');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';resources.append(a);}box.append(resources);}
 const guide=el('button','guideBtn','✎ Open visual guide');guide.type='button';guide.onclick=()=>{if(activeGuide===guide){halt();parkBoard();return;}mountBoard(data,guide);};box.append(guide);
 mountBoard(data,guide);
@@ -68,7 +79,7 @@ return box;
 async function ask(q){
 if(loadingFiles)return;q=q.trim();if(!q&&!attachments.length)return;if(!q)q='Break down this course material into an easy study guide, with key concepts, worked examples, practice questions and learning resources.';
 halt();request?.abort();const controller=new AbortController();request=controller;
-addMessage('user',q+(attachments.length?'\n▤ '+attachments.map(a=>a.name).join(', '):''));$('question').value='';$('message').textContent='Tutor is writing your answer…';
+addMessage('user',q+(attachments.length?'\n▤ '+attachments.map(a=>a.name).join(', '):''));$('question').value='';$('message').textContent='Tutor is researching and building your lesson…';
 try{
 const r=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question:q,provider,files:attachments.map(a=>({name:a.name,pdf:a.pdf,text:a.sections?(a.sections[a.section]||'')+(a.sections.length>1?'\n[Section '+(a.section+1)+' of '+a.sections.length+']':''):undefined})),history:history.slice(-6).map(h=>({question:h.question,title:h.title,answer:h.answer,steps:h.lesson?.steps?.map(s=>({title:s.title,text:String(s.text||'').slice(0,500)})).slice(0,8)}))})});
 let data;try{data=await r.json();}catch{throw Error('Tutor service is unavailable. Please try again.');}
