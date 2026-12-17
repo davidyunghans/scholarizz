@@ -53,3 +53,7 @@ Each section sends its text to configured AI providers and runs research request
 ## Modular course platform
 
 The server-side course library is available at `/courses.html` after configuring Supabase and a worker scheduler. Follow [setup](docs/setup.md) and the [15-part engineering guide](docs/README.md). Run `npm test` for local unit tests. The existing browser queue remains available as a fallback. The server platform is not active until its migration, secrets and scheduler are configured.
+
+## Large uploads and research
+
+Chat attachments now enter the private course queue. Files up to 500 MiB are split into 20 MiB storage objects. See [the funnel and deployment guide](docs/large-course-funnel.md) for migration, configuration, research sources and limits.

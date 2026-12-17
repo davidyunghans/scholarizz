@@ -1,7 +1,7 @@
 // Extract Office documents locally. PDF pages are sent as documents to the selected AI providers.
 let attachments=[];
-const maxUploadBytes=100*1024*1024;
-const maxFileBytes=50*1024*1024;
+const maxUploadBytes=1000*1024*1024;
+const maxFileBytes=500*1024*1024;
 const sectionSize=55000;
 let loadingFiles=false,pdfLibrary;
 async function pdfText(file,status){
@@ -74,33 +74,18 @@ const remove=document.createElement('button');remove.type='button';remove.textCo
 }
 async function addFiles(files){
 if(loadingFiles)return;loadingFiles=true;
-const status=document.getElementById('message'),submit=document.querySelector('#ask [type=submit]');submit.disabled=true;
+const status=document.getElementById('message');
 try{
 for(const file of files){
 try{
 if(attachments.length>=3)throw Error('Attach up to three files per message.');
-if(file.size>maxFileBytes)throw Error('Each file must be 50 MB or less.');
-if(attachments.reduce((n,a)=>n+a.size,0)+file.size>maxUploadBytes)throw Error('Attachments must total 100 MB or less.');
-const ext=file.name.split('.').pop().toLowerCase();let item={name:file.name,size:file.size},text;
-status.textContent='Reading '+file.name+'…';
-if(ext==='pdf'){
-// Small PDFs retain diagrams. Larger PDFs are read locally in sections.
-const pdfBytes=attachments.reduce((n,a)=>n+(a.pdf?Math.ceil(a.pdf.length*.75):0),0);
-if(file.size+pdfBytes<=2500000){
-item.pdf=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result).split(',')[1]);r.onerror=reject;r.readAsDataURL(file);});
-}else text=await pdfText(file,status);
-}else if(ext==='pptx'||ext==='docx'){text=await officeParts(await file.arrayBuffer(),ext);}
-else if(ext==='txt'||ext==='md'){text=await file.text();}
-else throw Error('Choose a PDF, PPTX, DOCX, TXT, or MD file.');
-if(text!==undefined){
-if(!text.trim())throw Error('No readable text found. Scanned PDFs may need OCR first.');
-if(text.length>5000000)throw Error('Document text exceeds 5 million characters. Split the file.');
-item.sections=splitSections(text);item.section=0;
+if(!/\.(pdf|pptx|docx|txt|md)$/i.test(file.name))throw Error('Choose a PDF, PPTX, DOCX, TXT, or MD file.');
+if(file.size<1||file.size>maxFileBytes)throw Error('Each file must be between 1 byte and 500 MB.');
+if(attachments.reduce((n,a)=>n+a.size,0)+file.size>maxUploadBytes)throw Error('Attachments must total 1,000 MB or less.');
+attachments.push({name:file.name,size:file.size,file});showAttachments();status.textContent='Files ready. Sign in to queue your study guide.';
+}catch(e){status.textContent=e.message;}
 }
-attachments.push(item);showAttachments();status.textContent=item.sections?.length>1?'Choose a section on the file chip to study.':'';
-}catch(e){status.textContent=e.message||'Could not read this file.';}
-}
-}finally{loadingFiles=false;submit.disabled=false;}
+}finally{loadingFiles=false;}
 }
 document.getElementById('attach').onclick=()=>document.getElementById('fileInput').click();
 document.getElementById('fileInput').onchange=e=>{addFiles([...e.target.files]);e.target.value='';};

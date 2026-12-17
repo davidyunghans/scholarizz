@@ -114,7 +114,7 @@ row.append(actions);list.append(row);
 }
 document.getElementById('queueBtn').onclick=async()=>{document.getElementById('queueDialog').showModal();await renderQueue();};
 document.getElementById('queueClose').onclick=()=>document.getElementById('queueDialog').close();
-document.getElementById('queueAdd').onclick=()=>document.getElementById('queueInput').click();
+document.getElementById('queueAdd').onclick=()=>{location.href='/courses.html';};
 document.getElementById('queueInput').onchange=e=>{enqueueFiles([...e.target.files]).catch(err=>{document.getElementById('queueStatus').textContent=err.message;});e.target.value='';};
 window.addEventListener('focus',()=>{renderQueue();runQueue();});
 renderQueue();runQueue();

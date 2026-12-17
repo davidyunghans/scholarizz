@@ -50,20 +50,22 @@ function writeAnswer(data){
 const box=addMessage('assistant',data.intro||data.title);
 if(data.comparison){
 const c=data.comparison,names=c.providers.map(p=>p==='claude'?'Claude':'GPT');
-const summary=c.local?'Calculated locally.':names.length===2?(c.synthesized?'GPT and Claude drafts compared.':'GPT and Claude drafts collected; synthesis unavailable.'):names.length?'Tutor: '+names[0]+'.':'';
+const summary=c.extractive?'Extracted notes · AI synthesis unavailable.':c.local?'Calculated locally.':names.length===2?(c.synthesized?'GPT and Claude drafts compared.':'GPT and Claude drafts collected; synthesis unavailable.'):names.length?'Tutor: '+names[0]+'.':'';
 if(summary||c.sources.length)box.append(el('div','providerNotice',[summary,c.sources.length?c.sources.length+' web sources retrieved.':'No web sources retrieved.'].filter(Boolean).join(' ')));
 }
 if(data.fallback)box.append(el('div','providerNotice','Answered by '+(data.providerUsed==='claude'?'Claude':'GPT')+' using automatic fallback.'));
 box.append(el('div','answerTitle',data.title));
 const list=el('ol','answerSteps');
-for(const step of data.steps){const li=el('li');li.append(el('strong','',step.title+' — '),document.createTextNode(step.text||''));list.append(li);}box.append(list);
+for(const step of data.steps){const li=el('li');li.append(el('strong','',step.title+' — '),document.createTextNode(step.text||''));
+for(const url of step.sourceUrls||[]){const source=(data.sources||[]).find(s=>s.url===url);if(!source)continue;const a=el('a','',' '+source.title+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';li.append(a);}
+list.append(li);}box.append(list);
 if(data.answer)box.append(el('div','result','Answer: '+data.answer));
 if(Array.isArray(data.sources))for(const s of data.sources){try{const u=new URL(s.url);if(!['https:','http:'].includes(u.protocol))continue;const a=el('a','',s.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';const line=el('div');line.append(a);box.append(line);}catch{}}
 if(data.comparison?.research?.length){
 const panel=el('details','researchPanel');panel.append(el('summary','','Research by topic'));
 for(const r of data.comparison.research){
 const row=el('div','researchTopic');row.append(el('strong','',r.topic));
-row.append(el('small','',r.status==='supported'?'Teaching points with source links':r.status==='links-only'?'Links found · summary unverified':'No verified links found'));
+row.append(el('small','',r.status==='supported'?'Search excerpts and source links':r.status==='links-only'?'Links found · summary unverified':'No verified links found'));
 for(const f of r.findings||[]){try{const u=new URL(f.url);if(u.protocol!=='https:')continue;row.append(el('p','',f.summary));const a=el('a','',f.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';row.append(a);}catch{}}
 if(!r.findings?.length)for(const l of r.links||[]){try{const u=new URL(l.url);if(u.protocol!=='https:')continue;const a=el('a','',l.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';row.append(a);}catch{}}
 panel.append(row);
@@ -76,8 +78,52 @@ mountBoard(data,guide);
 if(localStorage.getItem('autoAudio')!=='off')play();
 return box;
 }
+async function courseSignIn(question){
+dialog('Sign in to process course files');
+const body=$('dialogBody');body.append(el('p','','Your private files are stored in your course library and processed in the background.'));
+const form=el('form'),email=el('input');email.type='email';email.required=true;email.placeholder='Your email address';
+const button=el('button','primary','Send sign-in link');form.append(email,button);body.append(form);
+const notice=el('p');body.append(notice);
+form.onsubmit=async e=>{e.preventDefault();button.disabled=true;try{
+const c=await courseConfig(),r=await fetch(c.url+'/auth/v1/otp?redirect_to='+encodeURIComponent(location.origin+'/'),{method:'POST',headers:{apikey:c.anon,'content-type':'application/json'},body:JSON.stringify({email:email.value,create_user:true})});
+if(!r.ok)throw Error('Could not send sign-in link.');
+sessionStorage.setItem('sz_pending_question',question);notice.textContent='Check your email. After signing in, attach your files again.';
+}catch(e){notice.textContent=e.message;}finally{button.disabled=false;}};
+}
+async function queueAttachments(question){
+let session;try{session=await refreshSession();}catch{}
+if(!session){await courseSignIn(question);return;}
+halt();request?.abort();
+const selected=attachments.slice(),status=$('message'),submit=$('ask').querySelector('[type=submit]');submit.disabled=true;
+try{
+const ids=[];
+for(const a of selected){const id=await uploadCourse(a.file,question,s=>status.textContent=a.name+' · '+s);ids.push({id,name:a.name});}
+addMessage('user',question+'\n▤ '+selected.map(a=>a.name).join(', '));$('question').value='';attachments=[];showAttachments();status.textContent='';
+const box=addMessage('assistant','Your materials are queued for a researched study guide.');
+const area=el('div','resources');box.append(area);
+for(const item of ids){
+const row=el('div','researchTopic'),label=el('p','',item.name+' · Queued');row.append(label);
+const link=el('a','','Open course library ↗');link.href='/courses.html?course='+encodeURIComponent(item.id);row.append(link);area.append(row);
+watchCourse(item.id,label,row);
+}
+}catch(e){status.textContent=e.message;}finally{submit.disabled=false;}
+}
+async function watchCourse(id,label,row){
+try{
+const advance=await authorizedFetch('/api/course?action=advance',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id})});
+if(!advance.ok)throw Error('Worker could not advance.');
+const r=await authorizedFetch('/api/course?action=detail&id='+encodeURIComponent(id)),j=await r.json();if(!r.ok)return;
+label.textContent=j.course.title+' · '+j.course.state+' · '+j.metrics.completed+'/'+j.metrics.total+' jobs';
+if(j.course.state==='complete'||j.course.state==='failed'||j.course.state==='cancelled'){
+const first=j.jobs.find(x=>x.stage==='lesson'&&x.output?.lesson);
+if(first){const b=el('button','soft','Open first visual lesson');b.onclick=()=>writeAnswer(first.output.lesson);row.append(b);}return;
+}
+if(row.isConnected)setTimeout(()=>watchCourse(id,label,row),15000);
+}catch(e){if(row.isConnected){label.textContent='Processing paused: '+e.message;const retry=el('button','soft','Retry processing');retry.onclick=()=>{retry.remove();watchCourse(id,label,row);};row.append(retry);}}
+}
 async function ask(q){
 if(loadingFiles)return;q=q.trim();if(!q&&!attachments.length)return;if(!q)q='Break down this course material into an easy study guide, with key concepts, worked examples, practice questions and learning resources.';
+if(attachments.length)return queueAttachments(q);
 halt();request?.abort();const controller=new AbortController();request=controller;
 addMessage('user',q+(attachments.length?'\n▤ '+attachments.map(a=>a.name).join(', '):''));$('question').value='';$('message').textContent='Tutor is researching and building your lesson…';
 try{
@@ -199,4 +245,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open)h
 try{
 const saved=sessionStorage.getItem('sz_open_lesson');
 if(saved){sessionStorage.removeItem('sz_open_lesson');const lesson=JSON.parse(saved);if(Array.isArray(lesson.steps)&&lesson.steps.length)writeAnswer(lesson);}
+}catch{}
+
+try{
+const hash=new URLSearchParams(location.hash.slice(1));
+if(hash.has('access_token')){
+saveSession({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_at:Number(hash.get('expires_at'))||Math.floor(Date.now()/1000)+Number(hash.get('expires_in')||3600)});
+window.history.replaceState(null,'',location.pathname);
+}
+const pending=sessionStorage.getItem('sz_pending_question');
+if(pending){$('question').value=pending;sessionStorage.removeItem('sz_pending_question');}
 }catch{}

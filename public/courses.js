@@ -1,4 +1,5 @@
 const byId=id=>document.getElementById(id);
+let activeCourse=null,advanceBusy=false;
 function node(tag,text){const e=document.createElement(tag);if(text!=null)e.textContent=text;return e;}
 function status(s){byId('libraryStatus').textContent=s;}
 async function api(action,body){
@@ -6,8 +7,9 @@ const r=await authorizedFetch('/api/course?action='+action,{method:body?'POST':'
 const j=await r.json();if(!r.ok)throw Error(j.error||'Course request failed.');return j;
 }
 async function detail(id){
-try{
+activeCourse=id;try{
 const r=await authorizedFetch('/api/course?action=detail&id='+encodeURIComponent(id)),data=await r.json();if(!r.ok)throw Error(data.error);
+if(['complete','failed','cancelled','paused','uploading'].includes(data.course.state))activeCourse=null;
 const area=byId('courseDetail');area.replaceChildren(node('h2',data.course.title),node('p','Status · '+data.course.state+' · '+data.metrics.completed+' / '+data.metrics.total+' jobs complete'));
 for(const action of ['pause','resume','cancel']){
 if(action==='pause'&&!['queued','running'].includes(data.course.state)||action==='resume'&&!['paused','failed'].includes(data.course.state)||action==='cancel'&&['complete','cancelled'].includes(data.course.state))continue;
@@ -41,7 +43,7 @@ if(hash.has('access_token')){
 saveSession({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_at:Number(hash.get('expires_at'))||Math.floor(Date.now()/1000)+Number(hash.get('expires_in')||3600)});
 history.replaceState(null,'',location.pathname);
 }
-try{await courseConfig();const s=await refreshSession();byId('login').hidden=!!s;byId('workspace').hidden=!s;if(s)await list();}
+try{await courseConfig();const s=await refreshSession();byId('login').hidden=!!s;byId('workspace').hidden=!s;if(s){await list();const id=new URLSearchParams(location.search).get('course');if(id)await detail(id);}}
 catch(e){status(e.message);}
 }
 byId('loginForm').onsubmit=async e=>{
@@ -54,13 +56,19 @@ byId('courseForm').onsubmit=async e=>{
 e.preventDefault();const file=byId('courseFile').files[0];if(!file)return;
 const button=e.currentTarget.querySelector('button');button.disabled=true;
 try{
-status('Preparing private upload…');const init=await api('init',{name:file.name,size:file.size});
-status('Uploading directly to private storage…');
-const r=await fetch(init.uploadUrl,{method:'PUT',headers:{'content-type':file.type||'application/octet-stream'},body:file});
-if(!r.ok)throw Error('Upload failed. Retry the file.');
-await api('finish',{id:init.id});status('Course queued. Processing starts when the worker runs.');byId('courseFile').value='';await list();
+await uploadCourse(file,'',status);
+status('Course queued. Processing starts when the worker runs.');byId('courseFile').value='';await list();
 }catch(e){status(e.message);}finally{button.disabled=false;}
 };
 byId('refresh').onclick=list;
 byId('signout').onclick=()=>{sessionStorage.removeItem('sz_session');byId('workspace').hidden=true;byId('login').hidden=false;status('Signed out on this tab.');};
 init();
+
+setInterval(async()=>{
+if(!activeCourse||advanceBusy||document.visibilityState!=='visible')return;
+const id=activeCourse;advanceBusy=true;
+try{
+await api('advance',{id});
+if(activeCourse===id)await detail(id);
+}catch(e){status(e.message);}finally{advanceBusy=false;}
+},20000);

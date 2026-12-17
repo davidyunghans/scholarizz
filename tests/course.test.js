@@ -32,3 +32,17 @@ test('metrics and citation filtering',()=>{
  assert.equal(collectCitations({x:[{type:'url_citation',url:'https://example.edu/a'},{type:'url_citation',url:'http://unsafe.test'}]}).length,1);
  assert.ok(sectionLimit()>=1);
 });
+import {partBytes,maxBytes,partCount,partPath,partSize} from '../lib/course/uploads.js';
+import {publicTopics} from '../lib/research.js';
+test('large private files split into bounded, unique parts',()=>{
+ assert.equal(partCount(maxBytes),25);
+ assert.equal(partCount(partBytes+1),2);
+ assert.equal(partSize(partBytes+1,1),1);
+ assert.equal(partPath('a/file.pdf',1,0),'a/file.pdf');
+ assert.notEqual(partPath('a/file.pdf',2,0),partPath('a/file.pdf',2,1));
+ assert.throws(()=>partPath('a',2,2));
+});
+test('public research queries exclude private document text',()=>{
+ assert.deepEqual(publicTopics(['Student Jane Doe email jane@example.com','Explain photosynthesis']),['photosynthesis']);
+ assert.deepEqual(publicTopics(['Private Student Jane Doe']),[]);
+});

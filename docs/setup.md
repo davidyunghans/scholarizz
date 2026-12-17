@@ -4,9 +4,9 @@ The existing chat and browser queue continue to work. The server library is opt-
 
 ## 1. Database and storage
 
-Run `db/001_course_platform.sql` in the Supabase SQL editor as the project owner. It creates private tables, restricted worker functions, and the `scholarizz-private` bucket. Confirm the bucket is private and its size limit and the project-wide file limit permit the desired uploads. If a bucket with this name already exists, inspect its settings because the migration does not replace them.
+Run `db/001_course_platform.sql` and `db/002_chunked_courses.sql` in order in the Supabase SQL editor as the project owner. It creates private tables, restricted worker functions, and the `scholarizz-private` bucket. Confirm the bucket is private and its size limit and the project-wide file limit permit the desired uploads. If a bucket with this name already exists, inspect its settings because the migration does not replace them.
 
-Configure email authentication and allow the deployed `/courses.html` redirect URL in Supabase Auth. Use the project’s public anon key in the server configuration. Never expose the service role key to a browser.
+Configure email authentication and allow the deployed site root and `/courses.html` redirect URLs in Supabase Auth. Use the project’s public anon key in the server configuration. Never expose the service role key to a browser.
 
 ## 2. Server environment
 
@@ -30,7 +30,7 @@ Deploy using Node 22 and install npm dependencies. The service role can bypass R
 
 Configure a trusted external scheduler to POST to `/api/course?action=tick` with `Authorization: Bearer <COURSE_WORKER_SECRET>`. Run it regularly, for example once per minute. Each invocation claims one job. Multiple invocations can run concurrently, subject to provider limits. A Vercel cron can also call the GET endpoint when its authorization secret is configured to match. Choose a schedule supported by your hosting plan.
 
-The worker lease is six minutes. Failed jobs retry with backoff up to four attempts. A failed course can be resumed from the library. Course processing does not depend on the browser after upload and enqueue finish. Without a scheduler, jobs remain queued.
+The worker lease is six minutes. Failed jobs retry with backoff up to four attempts. A failed course can be resumed from the library. Course processing does not depend on the browser after upload and enqueue finish. Without a scheduler, a signed-in student viewing the course advances jobs. Processing stops when the page closes.
 
 ## 4. Validate in staging
 
@@ -43,6 +43,6 @@ The worker lease is six minutes. Failed jobs retry with backoff up to four attem
 
 ## Limits
 
-Uploads use a signed standard storage upload. Interrupted uploads must restart. For unreliable networks, add a resumable multipart/TUS flow. Server extraction currently retains text and location labels. Scanned pages and images need an OCR/vision integration. Each extraction batch currently downloads the original again, so large files can be expensive. Worker execution time and memory limits depend on the hosting plan. The SQL migration and live infrastructure require staging verification.
+Uploads use signed private 20 MiB objects for logical files up to 500 MiB. Interrupted uploads currently restart. See [large course funnel](large-course-funnel.md). Server extraction currently retains text and location labels. Scanned pages and images need an OCR/vision integration. Each extraction batch currently downloads the original again, so large files can be expensive. Worker execution time and memory limits depend on the hosting plan. The SQL migration and live infrastructure require staging verification.
 
 Daily section reservations are idempotent per job and defer excess work until the next UTC day. They limit lesson count, not actual provider dollars. Retries can still incur extra provider charges.
