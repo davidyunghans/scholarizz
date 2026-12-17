@@ -59,16 +59,18 @@ const list=el('ol','answerSteps');
 for(const step of data.steps){const li=el('li');li.append(el('strong','',step.title+' — '),document.createTextNode(step.text||''));list.append(li);}box.append(list);
 if(data.answer)box.append(el('div','result','Answer: '+data.answer));
 if(Array.isArray(data.sources))for(const s of data.sources){try{const u=new URL(s.url);if(!['https:','http:'].includes(u.protocol))continue;const a=el('a','',s.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';const line=el('div');line.append(a);box.append(line);}catch{}}
+if(data.comparison?.studyLinks?.length){const resources=el('div','resources');resources.append(el('strong','','Keep learning'));for(const r of data.comparison.studyLinks){const a=el('a','',r.title+' ↗');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';resources.append(a);}box.append(resources);}
 const guide=el('button','guideBtn','✎ Open visual guide');guide.type='button';guide.onclick=()=>{if(activeGuide===guide){halt();parkBoard();return;}mountBoard(data,guide);};box.append(guide);
 mountBoard(data,guide);
 if(localStorage.getItem('autoAudio')!=='off')play();
 return box;
 }
 async function ask(q){
-q=q.trim();if(!q)return;halt();request?.abort();const controller=new AbortController();request=controller;
-addMessage('user',q);$('question').value='';$('message').textContent='Tutor is writing your answer…';
+q=q.trim();if(!q&&!attachments.length)return;if(!q)q='Break down this course material into an easy study guide, with key concepts, worked examples, practice questions and learning resources.';
+halt();request?.abort();const controller=new AbortController();request=controller;
+addMessage('user',q+(attachments.length?'\n▤ '+attachments.map(a=>a.name).join(', '):''));$('question').value='';$('message').textContent='Tutor is writing your answer…';
 try{
-const r=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question:q,provider,history:history.slice(-6).map(h=>({question:h.question,title:h.title,answer:h.answer}))})});
+const r=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question:q,provider,files:attachments.map(({name,text,pdf,truncated})=>({name,text,pdf,truncated})),history:history.slice(-6).map(h=>({question:h.question,title:h.title,answer:h.answer,steps:h.lesson?.steps?.map(s=>({title:s.title,text:String(s.text||'').slice(0,500)})).slice(0,8)}))})});
 let data;try{data=await r.json();}catch{throw Error('Tutor service is unavailable. Please try again.');}
 if(!r.ok){const error=Error(data.error||'Tutor request failed.');error.status=r.status;throw error;}
 if(!Array.isArray(data.steps)||!data.steps.length)throw Error('The tutor returned an incomplete lesson. Try again.');
@@ -95,7 +97,7 @@ async function settings(){dialog('Tutor settings');const body=$('dialogBody');bo
 function updateTag(){$('modeltag').textContent=provider==='claude'?'Claude Tutor':'GPT Tutor';}
 $('settings').onclick=settings;$('mobileSettings').onclick=settings;updateTag();
 $('historyBtn').onclick=()=>{dialog('Lesson history');if(!history.length)$('dialogBody').append(el('p','','Your lessons will appear here during this session.'));history.forEach(h=>{const b=el('button','soft historyitem',h.title);b.onclick=()=>{halt();addMessage('user',h.question);writeAnswer(h.lesson);$('dialog').close();};$('dialogBody').append(b);});};
-$('studio').onclick=()=>{halt();request?.abort();parkBoard();current=null;index=0;$('messages').replaceChildren(welcome.cloneNode(true));bindSuggestions();$('question').value='';$('message').textContent='';$('question').focus();};
+$('studio').onclick=()=>{halt();request?.abort();attachments=[];showAttachments();parkBoard();current=null;index=0;$('messages').replaceChildren(welcome.cloneNode(true));bindSuggestions();$('question').value='';$('message').textContent='';$('question').focus();};
 $('autoSpeak').checked=localStorage.getItem('autoAudio')!=='off';$('autoSpeak').onchange=()=>{localStorage.setItem('autoAudio',$('autoSpeak').checked?'on':'off');if(!$('autoSpeak').checked)halt();};draw();$('prev').disabled=$('next').disabled=true;
 
 
