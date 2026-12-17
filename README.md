@@ -25,3 +25,9 @@ Import the repository into Vercel and deploy with the default settings. The publ
 ## Narrated lesson videos
 
 Open a visual guide beneath a tutor answer and select **Make narrated video**. Scholarizz generates speech using the server's OpenAI API key and records an animated whiteboard lesson in the browser. Rendering runs in real time. The resulting video can be played or downloaded. Video export requires a browser supporting MediaRecorder and canvas capture, such as Chrome. Narration requests incur API usage charges.
+
+## Source comparison
+
+When both provider keys are configured, Scholarizz requests independent GPT and Claude drafts with web search, then asks the preferred provider to synthesize them. Search prompts prioritize relevant public educational pages, including Khan Academy and publicly accessible Chegg material. Links shown come from provider search citations. If a provider fails, the available draft is used. If synthesis fails, the preferred available draft is shown with a notice. Simple math can be calculated locally when providers are unavailable.
+
+Comparison may use three model requests per question plus web search charges. Search coverage depends on provider access and public page availability.
