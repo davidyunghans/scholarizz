@@ -161,3 +161,12 @@ if(videoJob===controller)videoJob=null;
 $('makeVideo').disabled=false;$('cancelVideo').hidden=true;
 }
 };
+
+// Keep the surface responsive without moving the conversation.
+const chatSurface=document.querySelector('.chat');
+if(matchMedia('(pointer:fine)').matches&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+let pending=0,point;
+chatSurface.addEventListener('pointermove',e=>{point=[e.clientX,e.clientY];if(pending)return;pending=requestAnimationFrame(()=>{const r=chatSurface.getBoundingClientRect();chatSurface.style.setProperty('--glow-x',(point[0]-r.left)+'px');chatSurface.style.setProperty('--glow-y',(point[1]-r.top)+'px');pending=0;});});
+}
+$('question').addEventListener('input',()=>{const q=$('question');q.style.height='auto';q.style.height=Math.min(160,q.scrollHeight)+'px';});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dialog').open)halt();});
