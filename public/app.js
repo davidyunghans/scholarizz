@@ -48,6 +48,11 @@ $('question').addEventListener('focus',halt);
 $('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('ask').requestSubmit();}});
 function writeAnswer(data){
 const box=addMessage('assistant',data.intro||data.title);
+if(data.comparison){
+const c=data.comparison,names=c.providers.map(p=>p==='claude'?'Claude':'GPT');
+const summary=c.local?'Calculated locally.':names.length===2?(c.synthesized?'GPT and Claude drafts compared.':'GPT and Claude drafts collected; synthesis unavailable.'):names.length?'Tutor: '+names[0]+'.':'';
+if(summary||c.sources.length)box.append(el('div','providerNotice',[summary,c.sources.length?c.sources.length+' web sources retrieved.':'No web sources retrieved.'].filter(Boolean).join(' ')));
+}
 if(data.fallback)box.append(el('div','providerNotice','Answered by '+(data.providerUsed==='claude'?'Claude':'GPT')+' using automatic fallback.'));
 box.append(el('div','answerTitle',data.title));
 const list=el('ol','answerSteps');
@@ -73,8 +78,8 @@ $('message').textContent='';writeAnswer(data);
 }catch(e){if(e.name!=='AbortError'){
 if(!$('question').value)$('question').value=q;
 if(e.status===402||/credits|insufficient.quota|billing/i.test(e.message)){
-$('message').textContent='';const box=addMessage('assistant','The tutor cannot connect because the OpenAI API account has no credits remaining. Check billing or switch providers in Settings, then retry.');
-const link=el('a','billingLink','Open OpenAI billing ↗');link.href='https://platform.openai.com/settings/organization/billing/';link.target='_blank';link.rel='noopener noreferrer';box.append(link);
+$('message').textContent='';const box=addMessage('assistant',e.message+' Check provider billing, then retry.');
+const link=el('a','billingLink','Open provider billing ↗');link.href=/Claude/i.test(e.message)?'https://console.anthropic.com/settings/billing':'https://platform.openai.com/settings/organization/billing/';link.target='_blank';link.rel='noopener noreferrer';box.append(link);
 }else{$('message').textContent=e.message;addMessage('assistant','I couldn’t prepare that lesson. Your question is ready to retry.');}
 }}
 finally{if(request===controller)request=null;}
