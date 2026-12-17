@@ -20,3 +20,43 @@ dialog::backdrop{background:#0009}
 [hidden]{display:none!important}
 .drawin{transform-box:view-box;animation:inkReveal .9s ease-out both}
 @keyframes inkReveal{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+/* A fluid, single-surface conversation */
+body{background:#090a09}
+.appShell{display:block;height:100dvh}
+.chat{position:relative;display:flex;height:100%;isolation:isolate;overflow:hidden}
+.chat:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 550px 380px at var(--glow-x,50%) var(--glow-y,30%),#a6c35b12,transparent 72%);transition:background .5s ease}
+.chat header{border:0;background:transparent;height:70px;padding:0 clamp(18px,4vw,58px);justify-content:space-between}
+.brand{color:#f0f1e9;text-decoration:none;display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;letter-spacing:-.8px}
+.brand .modeltag{font-weight:500;letter-spacing:0;margin-left:2px}
+.topActions{display:flex;align-items:center;gap:4px}
+.topActions .soft{border-radius:24px;padding:9px 13px;color:#bfc2b5;transition:background .2s,color .2s,transform .2s}
+.topActions .soft:hover{background:#24271e;color:#e0f39a;transform:translateY(-1px)}
+.messages{width:min(800px,100%);align-self:center;flex:1;padding:24px clamp(18px,4vw,34px);scrollbar-width:thin;scrollbar-color:#393c30 transparent}
+.welcome{margin:clamp(35px,12vh,150px) auto 0;max-width:610px;animation:riseIn .65s cubic-bezier(.2,.8,.2,1) both}
+.welcomeIcon{position:relative;isolation:isolate;background:#d5ed79;box-shadow:0 0 35px #d5ed792c;animation:floatMark 4s ease-in-out infinite}
+.welcome h1{font-weight:650;letter-spacing:-2px}
+.welcome p{color:#aaa99f}
+#suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:25px}
+.suggestion{width:auto;margin:0;border:0;border-radius:24px;background:#1a1c17;color:#c6c9bb;padding:11px 16px;transition:transform .2s,background .2s,color .2s}
+.suggestion:hover{background:#303625;color:#e2f5a0;transform:translateY(-3px)}
+.composer{width:min(732px,calc(100% - 32px));padding:8px 0 14px}
+form{border:0;background:#191a17;border-radius:26px;box-shadow:0 8px 30px #0004;transition:background .25s,box-shadow .25s,transform .25s}
+form:focus-within{background:#1d2018;box-shadow:0 0 0 1px #a4bc6155,0 8px 35px #a9ce3410}
+.formbottom .primary{background:#d5ed79;transition:transform .2s,box-shadow .2s}
+.formbottom .primary:hover{transform:scale(1.08);box-shadow:0 0 18px #d5ed7950}
+.bubble{animation:riseIn .35s ease both}
+.bubble.user{background:#1c1e18;border-radius:22px}
+.boardPane,.guideBtn,.result{border:0}
+.boardPane{background:#151812;border-radius:22px}
+.boardHeader,.audioToggle{border:0}
+.board{border-radius:16px;overflow:hidden;margin:0 10px}
+.guideBtn,.controls .soft{background:#22261c;border:0;border-radius:18px;transition:transform .2s,background .2s}
+.guideBtn:hover,.controls .soft:hover{background:#343c27;transform:translateY(-1px)}
+#message:not(:empty){animation:statusPulse 1.3s ease-in-out infinite;color:#c6dc87}
+textarea::placeholder{color:#a09f95}
+@keyframes riseIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes floatMark{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes statusPulse{50%{opacity:.55}}
+@media(max-width:600px){.chat header{height:58px;padding:0 14px}.brand{font-size:17px}.brand .modeltag,.topActions span{display:none}.topActions .soft{font-size:17px;padding:8px 10px}.messages{padding:16px}.welcome{margin:8vh auto 0}.suggestion{font-size:13px}.composer{width:calc(100% - 24px)}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
