@@ -82,3 +82,8 @@ textarea::placeholder{color:#a09f95}
 .billingLink{display:inline-block;margin-top:8px;color:#d5ed79;text-decoration:underline;text-underline-offset:3px}
 
 .providerNotice{font-size:12px;color:#aebd83;margin:6px 0 10px}
+.composeTools,.attachments{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.attachments:not(:empty){margin:6px 0 10px}
+.fileChip{display:inline-flex;align-items:center;gap:7px;background:#303527;color:#e0e7cc;border-radius:12px;padding:5px 9px;font-size:13px;overflow-wrap:anywhere}
+.fileChip button{border:0;background:transparent;color:inherit;font-size:18px;padding:0 3px}
+form.dragging{box-shadow:0 0 0 2px #d5ed79}
