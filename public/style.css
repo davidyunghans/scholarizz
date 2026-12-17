@@ -60,3 +60,21 @@ textarea::placeholder{color:#a09f95}
 @keyframes statusPulse{50%{opacity:.55}}
 @media(max-width:600px){.chat header{height:58px;padding:0 14px}.brand{font-size:17px}.brand .modeltag,.topActions span{display:none}.topActions .soft{font-size:17px;padding:8px 10px}.messages{padding:16px}.welcome{margin:8vh auto 0}.suggestion{font-size:13px}.composer{width:calc(100% - 24px)}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Keep Safari's native textarea surface from showing through the composer. */
+#ask textarea,#ask textarea:focus,#ask textarea:focus-visible{
+  background:transparent!important;
+  color:#ecece8;
+  -webkit-text-fill-color:#ecece8;
+  caret-color:#d5ed79;
+  border:0;
+  outline:0;
+  box-shadow:none;
+  -webkit-appearance:none;
+  appearance:none;
+}
+#ask textarea::placeholder{
+  color:#a5a59b;
+  -webkit-text-fill-color:#a5a59b;
+  opacity:1;
+}
