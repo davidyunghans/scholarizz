@@ -64,12 +64,18 @@ addMessage('user',q);$('question').value='';$('message').textContent='Tutor is w
 try{
 const r=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question:q,provider,history:history.slice(-6)})});
 let data;try{data=await r.json();}catch{throw Error('Tutor service is unavailable. Please try again.');}
-if(!r.ok)throw Error(data.error||'Tutor request failed.');
+if(!r.ok){const error=Error(data.error||'Tutor request failed.');error.status=r.status;throw error;}
 if(!Array.isArray(data.steps)||!data.steps.length)throw Error('The tutor returned an incomplete lesson. Try again.');
 if(controller.signal.aborted)return;
 history.push({question:q,title:data.title,answer:data.answer,lesson:data});
 $('message').textContent='';writeAnswer(data);
-}catch(e){if(e.name!=='AbortError'){$('message').textContent=e.message;addMessage('assistant','I couldn’t prepare that lesson. Please try again.');}}
+}catch(e){if(e.name!=='AbortError'){
+if(!$('question').value)$('question').value=q;
+if(e.status===402||/credits|insufficient.quota|billing/i.test(e.message)){
+$('message').textContent='';const box=addMessage('assistant','The tutor cannot connect because the OpenAI API account has no credits remaining. Check billing or switch providers in Settings, then retry.');
+const link=el('a','billingLink','Open OpenAI billing ↗');link.href='https://platform.openai.com/settings/organization/billing/';link.target='_blank';link.rel='noopener noreferrer';box.append(link);
+}else{$('message').textContent=e.message;addMessage('assistant','I couldn’t prepare that lesson. Your question is ready to retry.');}
+}}
 finally{if(request===controller)request=null;}
 }
 $('ask').onsubmit=e=>{e.preventDefault();ask($('question').value);};
