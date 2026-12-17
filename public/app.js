@@ -66,11 +66,11 @@ if(localStorage.getItem('autoAudio')!=='off')play();
 return box;
 }
 async function ask(q){
-q=q.trim();if(!q&&!attachments.length)return;if(!q)q='Break down this course material into an easy study guide, with key concepts, worked examples, practice questions and learning resources.';
+if(loadingFiles)return;q=q.trim();if(!q&&!attachments.length)return;if(!q)q='Break down this course material into an easy study guide, with key concepts, worked examples, practice questions and learning resources.';
 halt();request?.abort();const controller=new AbortController();request=controller;
 addMessage('user',q+(attachments.length?'\n▤ '+attachments.map(a=>a.name).join(', '):''));$('question').value='';$('message').textContent='Tutor is writing your answer…';
 try{
-const r=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question:q,provider,files:attachments.map(({name,text,pdf,truncated})=>({name,text,pdf,truncated})),history:history.slice(-6).map(h=>({question:h.question,title:h.title,answer:h.answer,steps:h.lesson?.steps?.map(s=>({title:s.title,text:String(s.text||'').slice(0,500)})).slice(0,8)}))})});
+const r=await fetch('/api/tutor',{method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify({question:q,provider,files:attachments.map(a=>({name:a.name,pdf:a.pdf,text:a.sections?(a.sections[a.section]||'')+(a.sections.length>1?'\n[Section '+(a.section+1)+' of '+a.sections.length+']':''):undefined})),history:history.slice(-6).map(h=>({question:h.question,title:h.title,answer:h.answer,steps:h.lesson?.steps?.map(s=>({title:s.title,text:String(s.text||'').slice(0,500)})).slice(0,8)}))})});
 let data;try{data=await r.json();}catch{throw Error('Tutor service is unavailable. Please try again.');}
 if(!r.ok){const error=Error(data.error||'Tutor request failed.');error.status=r.status;throw error;}
 if(!Array.isArray(data.steps)||!data.steps.length)throw Error('The tutor returned an incomplete lesson. Try again.');
