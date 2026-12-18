@@ -78,21 +78,8 @@ mountBoard(data,guide);
 if(localStorage.getItem('autoAudio')!=='off')play();
 return box;
 }
-async function courseSignIn(question){
-dialog('Sign in to process course files');
-const body=$('dialogBody');body.append(el('p','','Your private files are stored in your course library and processed in the background.'));
-const form=el('form'),email=el('input');email.type='email';email.required=true;email.placeholder='Your email address';
-const button=el('button','primary','Send sign-in link');form.append(email,button);body.append(form);
-const notice=el('p');body.append(notice);
-form.onsubmit=async e=>{e.preventDefault();button.disabled=true;try{
-const c=await courseConfig(),r=await fetch(c.url+'/auth/v1/otp?redirect_to='+encodeURIComponent(location.origin+'/'),{method:'POST',headers:{apikey:c.anon,'content-type':'application/json'},body:JSON.stringify({email:email.value,create_user:true})});
-if(!r.ok)throw Error('Could not send sign-in link.');
-sessionStorage.setItem('sz_pending_question',question);notice.textContent='Check your email. After signing in, attach your files again.';
-}catch(e){notice.textContent=e.message;}finally{button.disabled=false;}};
-}
 async function queueAttachments(question){
-let session;try{session=await refreshSession();}catch{}
-if(!session){await courseSignIn(question);return;}
+try{await ensureWorkspace();}catch(e){$('message').textContent=e.message;return;}
 halt();request?.abort();
 const selected=attachments.slice(),status=$('message'),submit=$('ask').querySelector('[type=submit]');submit.disabled=true;
 try{

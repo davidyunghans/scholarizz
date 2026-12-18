@@ -13,8 +13,21 @@ const r=await fetch(c.url+'/auth/v1/token?grant_type=refresh_token',{method:'POS
 if(!r.ok){sessionStorage.removeItem('sz_session');return null;}
 const next=await r.json();saveSession(next);return next;
 }
+let guestReady;
+async function ensureWorkspace(){
+ const session=await refreshSession();
+ if(session)return session;
+ if(!guestReady){
+  const start=async()=>{
+   const r=await fetch('/api/course?action=guest',{method:'POST',credentials:'same-origin'});
+   const j=await r.json();if(!r.ok)throw Error(j.error||'Could not start a private workspace.');
+  };
+  guestReady=(navigator.locks?navigator.locks.request('scholarizz-guest-session',start):start()).catch(e=>{guestReady=null;throw e;});
+ }
+ await guestReady;return null;
+}
 async function authorizedFetch(url,options={}){
-let session;try{session=await refreshSession();}catch{session=getSession();}
-const headers=new Headers(options.headers||{});if(session?.access_token)headers.set('authorization','Bearer '+session.access_token);
-return fetch(url,{...options,headers});
+ const session=await ensureWorkspace();
+ const headers=new Headers(options.headers||{});if(session?.access_token)headers.set('authorization','Bearer '+session.access_token);
+ return fetch(url,{...options,headers,credentials:'same-origin'});
 }

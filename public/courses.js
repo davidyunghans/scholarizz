@@ -43,7 +43,7 @@ if(hash.has('access_token')){
 saveSession({access_token:hash.get('access_token'),refresh_token:hash.get('refresh_token'),expires_at:Number(hash.get('expires_at'))||Math.floor(Date.now()/1000)+Number(hash.get('expires_in')||3600)});
 history.replaceState(null,'',location.pathname);
 }
-try{await courseConfig();const s=await refreshSession();byId('login').hidden=!!s;byId('workspace').hidden=!s;if(s){await list();const id=new URLSearchParams(location.search).get('course');if(id)await detail(id);}}
+try{await courseConfig();const s=await ensureWorkspace();byId('login').hidden=!!s;byId('signout').hidden=!s;byId('workspace').hidden=false;await list();const id=new URLSearchParams(location.search).get('course');if(id)await detail(id);}
 catch(e){status(e.message);}
 }
 byId('loginForm').onsubmit=async e=>{
@@ -61,7 +61,7 @@ status('Course queued. Processing starts when the worker runs.');byId('courseFil
 }catch(e){status(e.message);}finally{button.disabled=false;}
 };
 byId('refresh').onclick=list;
-byId('signout').onclick=()=>{sessionStorage.removeItem('sz_session');byId('workspace').hidden=true;byId('login').hidden=false;status('Signed out on this tab.');};
+byId('signout').onclick=()=>{sessionStorage.removeItem('sz_session');location.href='/courses.html';};
 init();
 
 setInterval(async()=>{

@@ -29,3 +29,9 @@ Extraction handles text-bearing files. Scanned PDFs and image-only slides requir
 ## Validation
 
 Run `npm test`. In a deployed staging environment, upload a file over 50 MiB, confirm all parts are private, verify a course progresses, inspect source links and play a visual lesson. Test an exhausted provider account and a second signed-in user. Verify scheduled processing separately.
+
+## Guest workspaces
+
+No account is required. The server issues a signed, HttpOnly browser cookie for a private workspace. It expires after 30 days. Clearing cookies, switching browsers or rotating the Supabase service key can make a guest workspace inaccessible. Existing account access remains optional in the library.
+
+Apply `db/003_guest_workspaces.sql` after the earlier migrations. Guest uploads and tutor requests have daily IP and global limits to constrain storage and provider costs. Private tables remain restricted to the server role. Guest files cannot be recovered through email.

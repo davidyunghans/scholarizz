@@ -4,7 +4,7 @@ The existing chat and browser queue continue to work. The server library is opt-
 
 ## 1. Database and storage
 
-Run `db/001_course_platform.sql` and `db/002_chunked_courses.sql` in order in the Supabase SQL editor as the project owner. It creates private tables, restricted worker functions, and the `scholarizz-private` bucket. Confirm the bucket is private and its size limit and the project-wide file limit permit the desired uploads. If a bucket with this name already exists, inspect its settings because the migration does not replace them.
+Run `db/001_course_platform.sql` and `db/002_chunked_courses.sql`, then `db/003_guest_workspaces.sql` in order in the Supabase SQL editor as the project owner. It creates private tables, restricted worker functions, and the `scholarizz-private` bucket. Confirm the bucket is private and its size limit and the project-wide file limit permit the desired uploads. If a bucket with this name already exists, inspect its settings because the migration does not replace them.
 
 Configure email authentication and allow the deployed site root and `/courses.html` redirect URLs in Supabase Auth. Use the project’s public anon key in the server configuration. Never expose the service role key to a browser.
 

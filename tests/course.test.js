@@ -46,3 +46,18 @@ test('public research queries exclude private document text',()=>{
  assert.deepEqual(publicTopics(['Student Jane Doe email jane@example.com','Explain photosynthesis']),['photosynthesis']);
  assert.deepEqual(publicTopics(['Private Student Jane Doe']),[]);
 });
+import {signGuest,verifyGuest,guestCookie,guestFromRequest,checkOrigin} from '../lib/course/guest.js';
+test('guest cookies are signed, scoped and expire',()=>{
+ const id='12345678-1234-4234-8234-123456789abc',token=signGuest(id,'secret',1000);
+ assert.equal(verifyGuest(token,'secret',1001),id);
+ assert.equal(verifyGuest(token,'other',1001),null);
+ assert.equal(verifyGuest(token+'x','secret',1001),null);
+ assert.equal(verifyGuest(token,'secret',1000+30*86400),null);
+ assert.match(guestCookie(id,'secret','scholarizz.vercel.app'),/^__Host-sz_guest=.*HttpOnly; SameSite=Lax;.*Secure$/);
+ assert.equal(guestFromRequest({headers:{host:'localhost:3000',cookie:'sz_guest='+signGuest(id,'secret')}},'secret'),id);
+});
+test('guest mutations reject cross-origin requests',()=>{
+ assert.doesNotThrow(()=>checkOrigin({headers:{host:'scholarizz.vercel.app',origin:'https://scholarizz.vercel.app'}}));
+ assert.throws(()=>checkOrigin({headers:{host:'scholarizz.vercel.app',origin:'https://evil.example'}}));
+ assert.throws(()=>checkOrigin({headers:{host:'scholarizz.vercel.app'}}));
+});

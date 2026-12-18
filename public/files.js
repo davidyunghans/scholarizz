@@ -82,7 +82,7 @@ if(attachments.length>=3)throw Error('Attach up to three files per message.');
 if(!/\.(pdf|pptx|docx|txt|md)$/i.test(file.name))throw Error('Choose a PDF, PPTX, DOCX, TXT, or MD file.');
 if(file.size<1||file.size>maxFileBytes)throw Error('Each file must be between 1 byte and 500 MB.');
 if(attachments.reduce((n,a)=>n+a.size,0)+file.size>maxUploadBytes)throw Error('Attachments must total 1,000 MB or less.');
-attachments.push({name:file.name,size:file.size,file});showAttachments();status.textContent='Files ready. Sign in to queue your study guide.';
+attachments.push({name:file.name,size:file.size,file});showAttachments();status.textContent='Files ready. Send your message to queue your study guide.';
 }catch(e){status.textContent=e.message;}
 }
 }finally{loadingFiles=false;}
