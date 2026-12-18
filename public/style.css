@@ -109,3 +109,52 @@ form.dragging{box-shadow:0 0 0 2px #d5ed79}
 .library form{margin:16px 0}.library input{display:block;margin:12px 0;padding:10px;border:1px solid #42443a;background:#25271f;color:#eee;border-radius:10px;max-width:100%}
 .library h2{margin-top:24px}.courseItem,.library details{display:block;width:100%;text-align:left;background:#1b1d17;color:#eee;border:0;border-radius:14px;padding:14px;margin:8px 0}
 #libraryStatus{color:#d5ed79;margin-top:12px}
+
+/* The page scrolls as one document. */
+html{min-height:100%;scroll-behavior:smooth}
+body,.appShell{min-height:100vh;min-height:100dvh;height:auto}
+.chat{height:auto;min-height:100vh;min-height:100dvh;overflow:visible}
+.chat:before{position:fixed}
+.messages,.composer{width:70%;max-width:1120px;align-self:center}
+.messages{overflow:visible;padding:28px 0;flex:1}
+.composer{padding:12px 0 20px}
+.bubble{margin-bottom:38px;line-height:1.7}
+.bubble.user{max-width:78%}
+.bubble.assistant{padding:0}
+.speaker{color:#c5d69b;letter-spacing:.08em;font-size:11px;margin-bottom:14px}
+.lessonIntro{font-size:18px;color:#c9cbbf;margin:0 0 22px;max-width:75ch}
+.answerTitle{font-size:clamp(25px,2.5vw,36px);letter-spacing:-.045em;line-height:1.2;margin:10px 0 16px}
+.lessonSections{display:grid;gap:22px;margin:24px 0}
+.lessonSection{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;max-width:82ch}
+.stepBadge{width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:#252b19;color:#d5ed79;font-size:13px;font-weight:700}
+.lessonSection h3,.practice h3{font-size:19px;letter-spacing:-.025em;line-height:1.35;margin:0 0 5px}
+.lessonSection p,.practice p{margin:0;color:#d0d1c7;white-space:pre-line}
+.result{padding:15px 20px;margin:20px 0;background:#22291a;color:#e1efb5;font-size:18px;border-radius:15px}
+.boardPane{margin:20px 0 26px;background:#151812;border-radius:22px;padding:16px;overflow:visible}
+.boardHeader{padding:2px 4px 13px;color:#e8ebdb}
+.boardHeader b{font-size:17px}
+#boardCount{font-size:13px;color:#b4c28d}
+.board{margin:0;border-radius:16px;background:#0d1110}
+#canvas{width:100%;max-height:none;aspect-ratio:600/420}
+.drawin{animation:none}
+.controls{padding:14px 0 8px}
+.boardNote{padding:8px 4px;color:#d0d2c3;font-size:16px;line-height:1.6}
+.audioToggle{padding:8px 4px}
+.videoArea{padding:0 4px 8px}
+.practice{margin:26px 0;background:#181c13;border-radius:20px;padding:20px 24px}
+.practice label{display:block;margin:12px 0;color:#e6e9da}
+.practice input{background:#22271d;color:#f1f2e9;border:1px solid #444d36;border-radius:12px;padding:10px 13px;min-width:0;width:min(100%,380px);font:inherit}
+.practiceActions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.practiceFeedback{margin-top:12px;color:#d5ed79}
+.lessonResources{margin:18px 0;color:#b7bca9}
+.lessonResources summary{cursor:pointer}
+.lessonResources a,.resources a,.bubble a{color:#d5ed79}
+.guideBtn{margin:5px 0}
+@media(min-width:1600px){.messages,.composer{width:65%}}
+@media(max-width:900px){.messages,.composer{width:calc(100% - 48px)}}
+@media(max-width:600px){.messages,.composer{width:calc(100% - 28px)}.messages{padding:18px 0}.boardPane{padding:10px}.practice{padding:16px}.lessonSection{grid-template-columns:26px minmax(0,1fr);gap:9px}.stepBadge{width:25px;height:25px}.bubble.user{max-width:92%}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.practiceItem{margin-top:20px;padding-top:14px}
+.practiceItem label{font-weight:600}
+.practiceItem input{display:block;margin-top:9px;font-weight:400}
+.practiceFeedback{min-height:1.5em}

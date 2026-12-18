@@ -1,4 +1,5 @@
 const $=id=>document.getElementById(id);
+let playbackTimer;
 let provider=localStorage.getItem('provider')||'gpt',history=[],current=null,index=0,playing=false,epoch=0,request=null,recognition;
 const holding=document.createElement('div');holding.hidden=true;holding.append($('boardTemplate').content.cloneNode(true));document.body.append(holding);
 const boardPane=holding.querySelector('.boardPane');let activeGuide=null;
@@ -9,7 +10,7 @@ const ns='http://www.w3.org/2000/svg';
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function svg(tag,attrs={},text){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text!=null)e.textContent=text;return e;}
 function wrap(text,max=33){const lines=[];let line='';for(const word of String(text).split(/\s+/)){if(line&&(line+' '+word).length>max){lines.push(line);line=word;}else line+=(line?' ':'')+word;}if(line)lines.push(line);return lines.slice(0,7);}
-function draw(){
+function draw(animate=false){
 const board=$('canvas');board.replaceChildren(svg('rect',{x:0,y:0,width:600,height:420,fill:'#0d1110'}));
 if(!current){board.append(svg('text',{x:300,y:207,'text-anchor':'middle',fill:'#88829f','font-size':18},'Your tutor’s drawings appear here'));$('boardCount').textContent='Ready';return;}
 const step=current.steps[index]||{}, drawing=step.drawing||{}, label=drawing.label||current.visual?.labels?.[index]||step.title||current.title;
@@ -30,15 +31,29 @@ lines.forEach((line,i)=>group.append(svg('text',{x:300,y:start+i*32,'text-anchor
 group.append(svg('path',{d:'M 90 235 Q 300 249 510 235',fill:'none',stroke:'#9bbd5d','stroke-width':3,'stroke-linecap':'round'}));
 const note=wrap(step.text||'',48);note.forEach((line,i)=>group.append(svg('text',{x:300,y:285+i*22,'text-anchor':'middle',fill:'#c8cbbd','font-size':16},line)));
 }
+if(animate&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+const items=[...group.children];const duration=Math.max(1400,Math.min(6500,(step.text||'').split(/\s+/).length*330));
+items.forEach((node,i)=>{
+const delay=Math.round(i*duration/Math.max(1,items.length));
+if(typeof node.getTotalLength==='function'&&node.getAttribute('stroke')){
+try{const length=node.getTotalLength();node.style.strokeDasharray=String(length);node.animate([{strokeDashoffset:length,opacity:.25},{strokeDashoffset:0,opacity:1}],{duration:Math.max(450,duration/items.length*1.8),delay,fill:'both',easing:'ease-out'});}catch{}
+}else if(node.animate){node.animate([{opacity:0},{opacity:1}],{duration:350,delay,fill:'both'});}
+});
+}
 $('boardCount').textContent=(index+1)+' / '+current.steps.length;
 $('boardNote').textContent=step.text||'';
 $('prev').disabled=index===0;$('next').disabled=index>=current.steps.length-1;
 }
-function addMessage(role,text){$('messages').querySelector('.welcome')?.remove();const box=el('div','bubble '+role);if(role==='assistant')box.append(el('div','speaker','✦  SCHOLARIZZ TUTOR'));box.append(el('div','',text));$('messages').append(box);$('messages').scrollTop=$('messages').scrollHeight;return box;}
-function halt(){epoch++;cancelVideo();playing=false;window.speechSynthesis?.cancel();$('play').textContent='▶ Play lesson';}
-function speak(text,done){if(!('speechSynthesis'in window)){done?.();return;}const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.95;u.onend=()=>done?.();u.onerror=()=>done?.();window.speechSynthesis.speak(u);}
+function addMessage(role,text){$('messages').querySelector('.welcome')?.remove();const box=el('div','bubble '+role);if(role==='assistant')box.append(el('div','speaker','✦  SCHOLARIZZ TUTOR'));box.append(el('div','',text));$('messages').append(box);box.scrollIntoView({block:'start',behavior:'smooth'});return box;}
+function halt(){epoch++;clearTimeout(playbackTimer);cancelVideo();playing=false;window.speechSynthesis?.cancel();$('play').textContent='▶ Play lesson';}
+function speak(text,done){
+if(!('speechSynthesis'in window)||!$('autoSpeak').checked){playbackTimer=setTimeout(done,Math.max(2000,text.split(/\s+/).length*340));return;}
+const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.95;
+u.onend=()=>done();u.onerror=()=>{if(playing){playing=false;$('play').textContent='▶ Play lesson';}};
+window.speechSynthesis.speak(u);
+}
 function play(){if(!current)return;halt();playing=true;const token=epoch;$('play').textContent='Ⅱ Pause';
-function advance(){if(!playing||token!==epoch)return;draw();const s=current.steps[index];const next=()=>{if(!playing||token!==epoch)return;if(index<current.steps.length-1){index++;advance();}else{playing=false;$('play').textContent='▶ Replay';}};speak(s.title+'. '+s.text,next);}
+function advance(){if(!playing||token!==epoch)return;draw(true);const s=current.steps[index];const next=()=>{if(!playing||token!==epoch)return;if(index<current.steps.length-1){index++;advance();}else{playing=false;$('play').textContent='▶ Replay';}};speak(s.title+'. '+s.text,next);}
 advance();}
 $('play').onclick=()=>{if(playing){halt();return;}if(current&&index===current.steps.length-1)index=0;play();};
 $('stop').onclick=halt;
@@ -47,36 +62,47 @@ $('next').onclick=()=>{halt();if(current){index=Math.min(current.steps.length-1,
 $('question').addEventListener('focus',halt);
 $('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('ask').requestSubmit();}});
 function writeAnswer(data){
-const box=addMessage('assistant',data.intro||data.title);
+const box=addMessage('assistant','');
+box.lastElementChild.remove();
+box.append(el('h2','answerTitle',data.title||'Study lesson'));
+if(data.intro)box.append(el('p','lessonIntro',data.intro));
 if(data.comparison){
-const c=data.comparison,names=c.providers.map(p=>p==='claude'?'Claude':'GPT');
-const summary=c.extractive?'Extracted notes · AI synthesis unavailable.':c.local?'Calculated locally.':names.length===2?(c.synthesized?'GPT and Claude drafts compared.':'GPT and Claude drafts collected; synthesis unavailable.'):names.length?'Tutor: '+names[0]+'.':'';
-if(summary||c.sources.length)box.append(el('div','providerNotice',[summary,c.sources.length?c.sources.length+' web sources retrieved.':'No web sources retrieved.'].filter(Boolean).join(' ')));
+const c=data.comparison,names=(c.providers||[]).map(p=>p==='claude'?'Claude':'GPT');
+const summary=c.extractive?'Notes from available material · AI synthesis unavailable.':c.local?'Calculated locally.':names.length===2?(c.synthesized?'GPT and Claude drafts compared.':'GPT and Claude drafts collected.'):names.length?'Tutor: '+names[0]+'.':'';
+if(summary)box.append(el('div','providerNotice',summary));
 }
-if(data.fallback)box.append(el('div','providerNotice','Answered by '+(data.providerUsed==='claude'?'Claude':'GPT')+' using automatic fallback.'));
-box.append(el('div','answerTitle',data.title));
-const list=el('ol','answerSteps');
-for(const step of data.steps){const li=el('li');li.append(el('strong','',step.title+' — '),document.createTextNode(step.text||''));
-for(const url of step.sourceUrls||[]){const source=(data.sources||[]).find(s=>s.url===url);if(!source)continue;const a=el('a','',' '+source.title+' ↗');a.href=url;a.target='_blank';a.rel='noopener noreferrer';li.append(a);}
-list.append(li);}box.append(list);
-if(data.answer)box.append(el('div','result','Answer: '+data.answer));
-if(Array.isArray(data.sources))for(const s of data.sources){try{const u=new URL(s.url);if(!['https:','http:'].includes(u.protocol))continue;const a=el('a','',s.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';const line=el('div');line.append(a);box.append(line);}catch{}}
-if(data.comparison?.research?.length){
-const panel=el('details','researchPanel');panel.append(el('summary','','Research by topic'));
-for(const r of data.comparison.research){
-const row=el('div','researchTopic');row.append(el('strong','',r.topic));
-row.append(el('small','',r.status==='supported'?'Search excerpts and source links':r.status==='links-only'?'Links found · summary unverified':'No verified links found'));
-for(const f of r.findings||[]){try{const u=new URL(f.url);if(u.protocol!=='https:')continue;row.append(el('p','',f.summary));const a=el('a','',f.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';row.append(a);}catch{}}
-if(!r.findings?.length)for(const l of r.links||[]){try{const u=new URL(l.url);if(u.protocol!=='https:')continue;const a=el('a','',l.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';row.append(a);}catch{}}
-panel.append(row);
-}
-box.append(panel);
-}
-if(data.comparison?.studyLinks?.length){const resources=el('div','resources');resources.append(el('strong','','Keep learning'));for(const r of data.comparison.studyLinks){const a=el('a','',r.title+' ↗');a.href=r.url;a.target='_blank';a.rel='noopener noreferrer';resources.append(a);}box.append(resources);}
-const guide=el('button','guideBtn','✎ Open visual guide');guide.type='button';guide.onclick=()=>{if(activeGuide===guide){halt();parkBoard();return;}mountBoard(data,guide);};box.append(guide);
+const sections=el('div','lessonSections');
+(data.steps||[]).forEach((step,i)=>{
+const section=el('section','lessonSection'),content=el('div');
+section.append(el('span','stepBadge',i+1));content.append(el('h3','',step.title||'Step '+(i+1)),el('p','',step.text||''));section.append(content);sections.append(section);
+});box.append(sections);
+if(data.answer)box.append(el('div','result','Answer · '+data.answer));
+const guide=el('button','guideBtn','✎ Visual lesson');guide.type='button';guide.onclick=()=>{if(activeGuide!==guide)mountBoard(data,guide);boardPane.scrollIntoView({block:'center',behavior:'smooth'});play();};box.append(guide);
 mountBoard(data,guide);
 if(localStorage.getItem('autoAudio')!=='off')play();
+renderPractice(box,data);
+renderResources(box,data);
 return box;
+}
+function normalizeAnswer(value){return String(value).trim().toLowerCase().replace(/[−–]/g,'-').replace(/^x\s*=\s*/,'').replace(/\s+/g,'').replace(/[.!]$/,'');}
+function renderPractice(box,data){
+const questions=Array.isArray(data.practice)?data.practice.filter(q=>q&&q.question&&Array.isArray(q.answers)&&q.answers.length).slice(0,5):[];
+if(!questions.length)return;
+const panel=el('section','practice');panel.append(el('h3','','Check your understanding'),el('p','','Try a question and use the feedback to learn.'));
+questions.forEach((q,i)=>{
+const item=el('div','practiceItem'),label=el('label','',String(i+1)+'. '+q.question),input=el('input');input.type='text';input.placeholder='Your answer';input.setAttribute('aria-label',q.question);label.append(input);
+const actions=el('div','practiceActions'),check=el('button','primary','Check answer'),hint=el('button','soft','Hint'),reveal=el('button','soft','Show answer'),feedback=el('div','practiceFeedback');feedback.setAttribute('role','status');
+for(const b of [check,hint,reveal])b.type='button';
+function verify(){const v=normalizeAnswer(input.value);if(!v){feedback.textContent='Enter an answer first.';return;}const correct=q.answers.some(a=>normalizeAnswer(a)===v);feedback.textContent=correct?'Correct! '+(q.explanation||''): 'Not quite. Try again'+(q.hint?' or use the hint.':'.');}
+check.onclick=verify;input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();verify();}};hint.onclick=()=>{feedback.textContent=q.hint||'Review the steps above and try again.';};reveal.onclick=()=>{feedback.textContent='Answer: '+q.answers[0]+'. '+(q.explanation||'');};
+actions.append(check,hint,reveal);item.append(label,actions,feedback);panel.append(item);
+});box.append(panel);
+}
+function renderResources(box,data){
+const panel=el('details','lessonResources'),links=[...(data.sources||[]),...(data.comparison?.studyLinks||[])];
+if(!links.length)return;panel.append(el('summary','','Sources and further learning'));
+for(const s of links){try{const u=new URL(s.url);if(!['https:','http:'].includes(u.protocol))continue;const p=el('p'),a=el('a','',s.title||u.hostname);a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';p.append(a);panel.append(p);}catch{}}
+box.append(panel);
 }
 async function queueAttachments(question){
 try{await ensureWorkspace();}catch(e){$('message').textContent=e.message;return;}
