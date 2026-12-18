@@ -46,9 +46,20 @@ $('prev').disabled=index===0;$('next').disabled=index>=current.steps.length-1;
 }
 function addMessage(role,text){$('messages').querySelector('.welcome')?.remove();const box=el('div','bubble '+role);if(role==='assistant')box.append(el('div','speaker','✦  SCHOLARIZZ TUTOR'));box.append(el('div','',text));$('messages').append(box);box.scrollIntoView({block:'start',behavior:'smooth'});return box;}
 function halt(){epoch++;clearTimeout(playbackTimer);cancelVideo();playing=false;window.speechSynthesis?.cancel();$('play').textContent='▶ Play lesson';}
+// Voice lists may populate asynchronously, especially in Safari.
+let narrationVoices=[];
+function refreshNarrationVoices(){narrationVoices=window.speechSynthesis?.getVoices()||[];}
+refreshNarrationVoices();
+window.speechSynthesis?.addEventListener('voiceschanged',refreshNarrationVoices);
+function australianVoice(){
+ const australian=narrationVoices.filter(v=>/^en[-_]AU$/i.test(v.lang));
+ const female=/\b(karen|matilda|catherine|hayley|nicole|samantha|susan|jane|jennifer|female|woman|zira)\b/i;
+ const male=/\b(daniel|lee|james|david|gordon|oliver|mark|male|man)\b/i;
+ return australian.find(v=>female.test(v.name))||australian.find(v=>/google.*australian/i.test(v.name))||australian.find(v=>!male.test(v.name))||null;
+}
 function speak(text,done){
 if(!('speechSynthesis'in window)||!$('autoSpeak').checked){playbackTimer=setTimeout(done,Math.max(2000,text.split(/\s+/).length*340));return;}
-const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.95;
+const u=new SpeechSynthesisUtterance(text);u.lang='en-AU';const voice=australianVoice();if(voice)u.voice=voice;u.rate=.95;
 u.onend=()=>done();u.onerror=()=>{if(playing){playing=false;$('play').textContent='▶ Play lesson';}};
 window.speechSynthesis.speak(u);
 }
